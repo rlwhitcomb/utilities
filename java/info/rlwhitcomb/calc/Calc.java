@@ -378,6 +378,8 @@
  *	17-Nov-2026 (rlwhitcomb)
  *	    Add "-stdlib" option.
  *	    #852: Search startup directory as last resort for library files.
+ *	02-Dec-2026 (rlwhitcomb)
+ *	    #853: Fix case where output and error files are redirected to same file; add "-both" option.
  */
 package info.rlwhitcomb.calc;
 
@@ -487,6 +489,8 @@ public class Calc
 		OUTPUT_FILE,
 		/** Error output file path. */
 		ERROR_FILE,
+		/** Both output and error to same file path. */
+		BOTH_FILES,
 		/** Output file charset. */
 		OUTPUT_CHARSET
 	}
@@ -1582,6 +1586,12 @@ public class Calc
 	}
 
 
+	private static PrintStream newPrintStream(final File output, final String csName)
+		throws FileNotFoundException, UnsupportedEncodingException
+	{
+	    return CharUtil.isNullOrEmpty(csName) ? new PrintStream(output) : new PrintStream(output, csName);
+	}
+
 	/**
 	 * Displayer that outputs to redirected files, possibly with different charset.
 	 * <p> The only difference from the {@link ConsoleDisplayer} is the setup where
@@ -1592,11 +1602,18 @@ public class Calc
 		FileDisplayer(File output, File error, String csName)
 			throws FileNotFoundException, UnsupportedEncodingException
 		{
-		    if (output != null)
-			System.setOut(CharUtil.isNullOrEmpty(csName) ? new PrintStream(output) : new PrintStream(output, csName));
+		    if (output != null && error != null && output.equals(error)) {
+			PrintStream ps = newPrintStream(output, csName);
+			System.setOut(ps);
+			System.setErr(ps);
+		    }
+		    else {
+			if (output != null)
+			    System.setOut(newPrintStream(output, csName));
 
-		    if (error != null)
-			System.setErr(CharUtil.isNullOrEmpty(csName) ? new PrintStream(error) : new PrintStream(error, csName));
+			if (error != null)
+			    System.setErr(newPrintStream(error, csName));
+		    }
 		}
 	}
 
@@ -2605,6 +2622,9 @@ public class Calc
 		case "error":
 		case "err":
 		    return Expecting.ERROR_FILE;
+		case "both":
+		case "b":
+		    return Expecting.BOTH_FILES;
 		case "outputcharset":
 		case "outputcs":
 		case "outchar":
@@ -2699,6 +2719,10 @@ public class Calc
 			    break;
 			case ERROR_FILE:
 			    errorFile = new File(arg);
+			    expecting = Expecting.DEFAULT;
+			    break;
+			case BOTH_FILES:
+			    outputFile = errorFile = new File(arg);
 			    expecting = Expecting.DEFAULT;
 			    break;
 			case OUTPUT_CHARSET:
