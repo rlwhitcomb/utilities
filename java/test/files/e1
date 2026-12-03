@@ -1208,6 +1208,9 @@ s = r'ⅿⅽⅿⅼⅹⅶ'
 roman('xx' + 'ii')
 R'MDCCCXCVII'
 
+4672@R
+4672@_R
+
 #
 # Time and duration constants, expressions, and formats
 #

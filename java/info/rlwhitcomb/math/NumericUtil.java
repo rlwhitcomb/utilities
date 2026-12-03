@@ -192,6 +192,8 @@
  *	05-Jan-2026 (rlwhitcomb)
  *	    #799: Fix NPE in RangeMode.getFrom() for null or empty values; use our own exception
  *	    there instead of the default one for invalid values.
+ *	30-Nov-2026 (rlwhitcomb)
+ *	    #855: Normal and extended forms for Roman formatting.
  */
 package info.rlwhitcomb.math;
 
@@ -354,17 +356,26 @@ public final class NumericUtil
 	}
 
 
-	private static final Pattern VALUE_MATCH= Pattern.compile("^([0-9\\.]+)([kKmMgGtTpPeEzZyYrRqQ][iI]?[bB]?)$");
+	private static final Pattern VALUE_MATCH = Pattern.compile("^([0-9\\.]+)([kKmMgGtTpPeEzZyYrRqQ][iI]?[bB]?)$");
 
 
+	/** Roman Ten Thousand (extended set) */
 	private static final String _T = "\u2182";
+	/** Roman Five Thousand (extended set) */
 	private static final String _F = "\u2181";
+	/** Roman One Thousand */
 	private static final String _M = "M\u216F\u2180";
+	/** Roman Five Hundred */
 	private static final String _D = "D\u216E";
+	/** Roman One Hundred */
 	private static final String _C = "C\u216D";
+	/** Roman Fifty */
 	private static final String _L = "L\u216C";
+	/** Roman Ten */
 	private static final String _X = "X\u2169";
+	/** Roman Five */
 	private static final String _V = "V\u2164";
+	/** Roman One */
 	private static final String _I = "I\u2160";
 
 	/**
@@ -372,10 +383,10 @@ public final class NumericUtil
 	 */
 	private static final Pattern ROMAN_PATTERN = Pattern.compile(String.format(
 	    "^([%1$s]{0,3})"
-	    +"([%3$s][%1$s]|[%3$s][%2$s]|[%2$s]?[%3$s]{0,3})"
-	    +"([%5$s][%3$s]|[%5$s][%4$s]|[%4$s]?[%5$s]{0,3})"
-	    +"([%7$s][%5$s]|[%7$s][%6$s]|[%6$s]?[%7$s]{0,3})"
-	    +"([%9$s][%7$s]|[%9$s][%8$s]|[%8$s]?[%9$s]{0,3}|[\u2161-\u2163\u2165-\u2168\u216A-\u216B])$",
+	   +"([%3$s][%1$s]|[%3$s][%2$s]|[%2$s]?[%3$s]{0,3})"
+	   +"([%5$s][%3$s]|[%5$s][%4$s]|[%4$s]?[%5$s]{0,3})"
+	   +"([%7$s][%5$s]|[%7$s][%6$s]|[%6$s]?[%7$s]{0,3})"
+	   +"([%9$s][%7$s]|[%9$s][%8$s]|[%8$s]?[%9$s]{0,3}|[\u2161-\u2163\u2165-\u2168\u216A-\u216B])$",
 		_T, _F, _M, _D, _C, _L, _X, _V, _I));
 
 	/** The upper case Roman Numeral values for output. */
@@ -386,8 +397,10 @@ public final class NumericUtil
 	private static final char[] ROMAN_LOWER_CHARS = {
 	    '\u2182', '\u2181', 'm', 'd', 'c', 'l', 'x', 'v', 'i'
 	};
-	/** The maximum input value we can convert to a Roman numeral. */
-	private static final int ROMAN_MAX_VALUE = 39999;
+	/** The maximum input value we can convert to a Roman numeral using extended (5,000s and 10,000s) symbols. */
+	private static final int ROMAN_MAX_EXT_VALUE = 39999;
+	/** Maximum Roman numeral value without using extended symbols. */
+	private static final int ROMAN_MAX_NORM_VALUE = 9999;
 
 	/** The pattern for recognizing time values. */
 	private static final Pattern TIME_PATTERN = Pattern.compile("(-)?([0-9]{1,2})(:([0-9]{1,2})(:([0-9]{1,2})(.([0-9]+))?)?)?([ \t]*([aApP])[mM]?)?");
@@ -1919,13 +1932,13 @@ public final class NumericUtil
 	private static void addRomanDigits(final StringBuilder buf,
 		final char one, final char five, final char ten, final int count) {
 	    if (count != 0) {
-		if (count == 9) {
+		if (count == 9 && ten != ' ') {
 		    buf.append(one).append(ten);
 		}
-		else if (count == 4) {
+		else if (count == 4 && five != ' ') {
 		    buf.append(one).append(five);
 		}
-		else if (count >= 5) {
+		else if (count >= 5 && five != ' ') {
 		    buf.append(five);
 		    CharUtil.makeStringOfChars(buf, one, count - 5);
 		}
@@ -1945,7 +1958,7 @@ public final class NumericUtil
 	 * @throws IllegalArgumentException if the input value is out of range.
 	 */
 	public static String convertToRoman(final int value) {
-	    return convertToRoman(value, true);
+	    return convertToRoman(value, true, true);
 	}
 
 	/**
@@ -1954,12 +1967,14 @@ public final class NumericUtil
 	 * @param value	A value in the range {@code 1..39999} to be converted
 	 * 		to a Roman numeral.
 	 * @param upper	Whether to convert to UPPER case ({@code true}) or lower case.
+	 * @param ext   Use extended symbols (5,000s and 10,000s)?
 	 * @return	The converted string.
 	 * @see #convertFromRoman
 	 * @throws IllegalArgumentException if the input value is out of range.
 	 */
-	public static String convertToRoman(final int value, final boolean upper) {
-	    if (value < 1 || value > ROMAN_MAX_VALUE) {
+	public static String convertToRoman(final int value, final boolean upper, final boolean ext) {
+	    int maxValue = ext ? ROMAN_MAX_EXT_VALUE : ROMAN_MAX_NORM_VALUE;
+	    if (value < 1 || value > maxValue) {
 		throw new Intl.IllegalArgumentException("math#numeric.outOfRomanRange", value);
 	    }
 
@@ -1968,12 +1983,14 @@ public final class NumericUtil
 	    int current = value;
 	    int tenthousands, thousands, hundreds, tens;
 
-	    tenthousands = current / 10000;
-	    addRomanDigits(buf, charValues[0], ' ', ' ', tenthousands);
-	    current -= tenthousands * 10000;
+	    if (ext) {
+		tenthousands = current / 10000;
+		addRomanDigits(buf, charValues[0], ' ', ' ', tenthousands);
+		current -= tenthousands * 10000;
+	    }
 
 	    thousands = current / 1000;
-	    addRomanDigits(buf, charValues[2], charValues[1], charValues[0], thousands);
+	    addRomanDigits(buf, charValues[2], ext ? charValues[1] : ' ', ext ? charValues[0] : ' ', thousands);
 	    current -= thousands * 1000;
 
 	    hundreds = current / 100;

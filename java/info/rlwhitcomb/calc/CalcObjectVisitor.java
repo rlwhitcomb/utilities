@@ -970,6 +970,8 @@
  *	    #833: Introduce "@y" formatting for codepoints in strings (same as @x otherwise).
  *	25-Sep-2026 (rlwhitcomb)
  *	    #843, #844: Fix "@-nd" formatting to honor sign; default to "d" for "@n" form.
+ *	30-Nov-2026 (rlwhitcomb)
+ *	    #855: Allow "_" modifier for Roman formatting to disallow extended characters.
  */
 package info.rlwhitcomb.calc;
 
@@ -2996,7 +2998,7 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 			char meridianFlag = modifierChar;
 			// Value will be nanoseconds since midnight
 			iValue = convertToInteger(result, settings.mc, ctx);
-			constant(valueBuf, signChar, 'h',
+			constant(valueBuf, signChar, formatChar,
 				NumericUtil.convertToTime(iValue.longValue(), meridianFlag));
 			break;
 		    case 'T':
@@ -3006,7 +3008,7 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 			char durationUnit = modifierChar;
 			// Value will be nanoseconds
 			iValue = convertToInteger(result, settings.mc, ctx);
-			constant(valueBuf, signChar, 't',
+			constant(valueBuf, signChar, formatChar,
 				NumericUtil.convertToDuration(iValue, durationUnit, settings.mcDivide, precision));
 			break;
 
@@ -3250,13 +3252,12 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 			break;
 
 		    case 'R':
-			toUpperCase = true;
-			// fall through
 		    case 'r':
 			iValue = convertToInteger(result, settings.mc, ctx);
 			try {
 			    int intValue = iValue.intValueExact();
-			    constant(valueBuf, signChar, 'r', NumericUtil.convertToRoman(intValue, false));
+			    constant(valueBuf, signChar, formatChar,
+				NumericUtil.convertToRoman(intValue, (formatChar == 'R'), modifierChar != '_'));
 			}
 			catch (ArithmeticException | IllegalArgumentException ex) {
 			    throw new CalcExprException(ex, ctx);
