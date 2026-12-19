@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright (c) 2021-2022,2024 Roger L. Whitcomb.
+ * Copyright (c) 2021-2022,2024,2026 Roger L. Whitcomb.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -204,7 +204,7 @@ class NestedScope extends ObjectScope
 
 
 /**
- * A local scope used for {@code LOOP} statements in order to define local variables there.
+ * A local scope used for {@code LOOP} statements in order to define local variables inside the loop statement block.
  */
 class LoopScope extends NestedScope
 {
