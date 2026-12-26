@@ -613,6 +613,8 @@
  *	    #843, #844: Default to "d" formatting, honor sign on "@d".
  *	16-Nov-2026 (rlwhitcomb)
  *	    Allow line endings after opening and before closing parentheses.
+ *	25-Dec-2026 (rlwhitcomb)
+ *	    #860: Rename "cast" to "castTo".
  */
 
 grammar Calc;
@@ -771,8 +773,8 @@ builtinFunction
    | K_RANDOM optExpr1                   # randomExpr
    | K_SIGNUM expr1                      # signumExpr
    | ( K_ISNULL | K_NOTNULL ) expr1      # isNullExpr
-   | K_TYPEOF typeArg                    # typeofExpr
-   | K_CAST ( expr2 | expr1 )            # castExpr
+   | K_TYPEOF typeArg                    # typeOfExpr
+   | K_CASTTO ( expr2 | expr1 )          # castToExpr
    | K_LENGTH ( expr1 | rangeExpr )      # lengthExpr
    | K_SCALE expr1                       # scaleExpr
    | K_ROUND expr2                       # roundExpr
@@ -1375,7 +1377,7 @@ K_NOTNULL  : 'notnull' | 'NOTNULL' | 'Notnull' | 'NotNull' | 'notNull' ;
 
 K_TYPEOF   : 'typeof' | 'TYPEOF' | 'Typeof' | 'TypeOf' | 'typeOf' ;
 
-K_CAST     : 'cast' | 'CAST' | 'Cast' ;
+K_CASTTO   : 'castto' | 'CASTTO' | 'Castto' | 'CastTo' | 'castTo' ;
 
 K_GCD      : 'gcd' | 'GCD' ;
 

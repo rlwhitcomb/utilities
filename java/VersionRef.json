@@ -3,6 +3,10 @@
 /*======================*/
 
 [
+    { version: '3.3.44', date: d'2026-12-25',
+      issues: [ 860 ],
+      comment: '[BREAKING] Rename "cast" to "castTo".'
+    },
     { version: '3.3.42', date: d'2026-12-03',
       issues: [ 853 ],
       comment: 'Correct problems if both "-out" and "-err" go to same file; add "-both" option.'

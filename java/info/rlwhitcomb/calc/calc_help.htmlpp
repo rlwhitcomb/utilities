@@ -534,7 +534,7 @@ h4 {
     </mrow>
   </mfrac>
 </math>
-  <p>The <code>cfrac</code> and <code>cast</code> functions can also be used to convert other values to continued fractions, as can the <code>@g</code> format.
+  <p>The <code>cfrac</code> and <code>castto</code> functions can also be used to convert other values to continued fractions, as can the <code>@g</code> format.
   <p>The boolean (or "logical") constants are <code>true</code> and <code>false</code>.
   <p>The special null constant, which signifies no value, or a value that hasn't been assigned or defined yet, is simply <code>null</code>.
      Any regular variables, or array or object elements that are not (yet) defined will have the <code>null</code> value. Most operations will result
@@ -964,7 +964,7 @@ or<br>
             <tr><td><code>SIGNUM</code> or <code>SGN</code>&nbsp;<i>expr</i></td><td>sign (&lt; 0 = -1, 0 = 0, &gt; 0 = +1)</td></tr>
             <tr><td><code>ISNULL</code> or <code>NOTNULL</code>&nbsp;<i>expr</i></td><td>is the value null / not null?</td></tr>
             <tr><td><code>TYPEOF</code>&nbsp;<i>expr</i></td><td>the type of the result<br>as in <code>"string"</code>, <code>"integer"</code>, <code>"boolean"</code>, etc.</td></tr>
-            <tr><td><code>CAST</code>&nbsp;<i>expr</i>&nbsp;( <code>,</code> <i>type_expr</i> )</td><td>convert the value to the given type<br>(default type is <code>"string"</code>)</td></tr>
+            <tr><td><code>CASTTO</code>&nbsp;<i>expr</i>&nbsp;( <code>,</code> <i>type_expr</i> )</td><td>convert the value to the given type<br>(default type is <code>"string"</code>)</td></tr>
             <tr><td><code>LENGTH</code>&nbsp;<i>expr</i><br>or <i>expr</i> ( <code>..</code> or <code>&#x2026;</code> <i>expr</i> ( <code>,</code> <i>expr</i> ) )</td><td>length of string, array, object, or range</td></tr>
             <tr><td><code>SCALE</code>&nbsp;<i>expr</i></td><td>scale of number, total size of object or array</td></tr>
             <tr><td><code>ROUND</code>&nbsp;<i>expr</i><code>,</code>&nbsp;<i>places_expr</i></td><td>round value to given places</td></tr>
@@ -1186,7 +1186,7 @@ or<br>
   <p>The <code>random</code> function will generate a random value, of the current decimal precision, with a value between 0 and 1 (exclusive).
      If a seed expression is given, the bytes of that value will be used to seed the random number generator, which will produce a predictable
      value every time the same seed is used (useful for testing purposes), otherwise a different value will be returned every time (without the seed value).
-  <p>The <i>type</i> value returned from <code>typeof</code>, which can be the optional second parameter to <code>cast</code>, or the second value
+  <p>The <i>type</i> value returned from <code>typeof</code>, which can be the optional second parameter to <code>castTo</code>, or the second value
      for the <code>IS</code> operator can be one of the following (string) values (or without quotes for <code>IS</code>):
   <p class="indent"><code>"null"</code>, <code>"string</code>, <code>"integer"</code>, <code>"float"</code>,
      <code>"fraction"</code>, <code>"cfraction"</code>, <code>"complex"</code>, <code>"quaternion"</code>, <code>"boolean"</code>, <code>"array"</code>, <code>"object"</code>,

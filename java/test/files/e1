@@ -238,20 +238,20 @@ def junk_func = { 'junk' }
 typeof(junk_func)
 typeof(junk_func())
 
-cast(null)
-cast(1, 'string')
-cast("23", 'float')
-cast("true", 'boolean')
-cast(10**n)
-cast(1, 'array')
-cast("abc", 'object')
-cast(3, 'null')
-cast([1,2,3], 'array')
-cast({ a:'123' }, 'object')
-cast(null, 'object')
+castTo(null)
+castTo(1, 'string')
+castto("23", 'float')
+castto("true", 'boolean')
+CastTo(10**n)
+CASTTO(1, 'array')
+CastTo("abc", 'object')
+castto(3, 'null')
+castTo([1,2,3], 'array')
+castto({ a:'123' }, 'object')
+castto(null, 'object')
 $clr junk
 junk=[1,2,3]
-cast(junk[0], 'function')
+castto(junk[0], 'function')
 typeof(_junk5b05d)
 $var _junk5b05d
 
@@ -259,15 +259,15 @@ $var _junk5b05d
 castlist = [ 1, 2, 3 ]
 castobj  = { a:true, b:'abc', c:457 }
 castset  = { 19, 23, 29 }
-cast(castlist, "set")
-keyset = cast(castobj, "set")
-cast(castset, "set")
+castTo(castlist, "set")
+keyset = castTo(castobj, "set")
+castTo(castset, "set")
 loop key over keyset { castobj[key] }
 
 // Issue #768
-cast(castobj, "array")
-cast(castset, "array")
-cast({}, "array")
+castto(castobj, "array")
+castto(castset, "array")
+castto({}, "array")
 
 const setobj1 = { 1, 2, 3 }
 setobj1[0]

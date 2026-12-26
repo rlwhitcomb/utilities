@@ -363,21 +363,21 @@
 >Defining function “junk_func” = { 'junk' }
 >typeof (junk_func) -> "function"
 >typeof (junk_func()) -> "string"
->cast (null) -> ""
->cast (1, 'string') -> "1"
->cast ("23", 'float') -> 23
->cast ("true", 'boolean') -> true
->cast (10 ** n) -> "10000"
->cast (1, 'array') -> [ 1 ]
->cast ("abc", 'object') -> { _: "abc" }
->cast (3, 'null') -> <null>
->cast ([1, 2, 3], 'array') -> [ 1, 2, 3 ]
->cast ({a: '123'}, 'object') -> { a: "123" }
->cast (null, 'object') -> { _: <null> }
+>castTo (null) -> ""
+>castTo (1, 'string') -> "1"
+>castto ("23", 'float') -> 23
+>castto ("true", 'boolean') -> true
+>CastTo (10 ** n) -> "10000"
+>CASTTO (1, 'array') -> [ 1 ]
+>CastTo ("abc", 'object') -> { _: "abc" }
+>castto (3, 'null') -> <null>
+>castTo ([1, 2, 3], 'array') -> [ 1, 2, 3 ]
+>castto ({a: '123'}, 'object') -> { a: "123" }
+>castto (null, 'object') -> { _: <null> }
 >Variable 'junk' cleared.
 >junk = [1, 2, 3] -> [ 1, 2, 3 ]
 >Defining function “_junk5b05d” = junk[0]
->cast (junk[0], 'function') -> 1
+>castto (junk[0], 'function') -> 1
 >typeof (_junk5b05d) -> "function"
 >Variables and Functions
 >-----------------------
@@ -386,15 +386,15 @@
 >castlist = [1, 2, 3] -> [ 1, 2, 3 ]
 >castobj = {a: true, b: 'abc', c: 457} -> { a: true, b: "abc", c: 457 }
 >castset = {19, 23, 29} -> { 19, 23, 29 }
->cast (castlist, "set") -> { 1, 2, 3 }
->keyset = cast (castobj, "set") -> { "a", "b", "c" }
->cast (castset, "set") -> { 19, 23, 29 }
+>castTo (castlist, "set") -> { 1, 2, 3 }
+>keyset = castTo (castobj, "set") -> { "a", "b", "c" }
+>castTo (castset, "set") -> { 19, 23, 29 }
 >castobj[key] -> true
 >castobj[key] -> "abc"
 >castobj[key] -> 457
->cast (castobj, "array") -> [ { a: true }, { b: "abc" }, { c: 457 } ]
->cast (castset, "array") -> [ 19, 23, 29 ]
->cast ({}, "array") -> [ ]
+>castto (castobj, "array") -> [ { a: true }, { b: "abc" }, { c: 457 } ]
+>castto (castset, "array") -> [ 19, 23, 29 ]
+>castto ({}, "array") -> [ ]
 >Defining constant “setobj1” = { 1, 2, 3 }
 >setobj1[0] -> 1
 >setobj1[-1] -> 3

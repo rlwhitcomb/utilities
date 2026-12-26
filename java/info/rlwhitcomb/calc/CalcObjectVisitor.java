@@ -972,6 +972,8 @@
  *	    #843, #844: Fix "@-nd" formatting to honor sign; default to "d" for "@n" form.
  *	30-Nov-2026 (rlwhitcomb)
  *	    #855: Allow "_" modifier for Roman formatting to disallow extended characters.
+ *	25-Dec-2026 (rlwhitcomb)
+ *	    #860: Rename "cast" to "castto"; rename "typeof" function.
  */
 package info.rlwhitcomb.calc;
 
@@ -5744,7 +5746,7 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	}
 
 	@Override
-	public Object visitTypeofExpr(CalcParser.TypeofExprContext ctx) {
+	public Object visitTypeOfExpr(CalcParser.TypeOfExprContext ctx) {
 	    CalcParser.TypeArgContext arg = ctx.typeArg();
 	    Object obj = null;
 
@@ -5760,7 +5762,7 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	}
 
 	@Override
-	public Object visitCastExpr(CalcParser.CastExprContext ctx) {
+	public Object visitCastToExpr(CalcParser.CastToExprContext ctx) {
 	    Typeof castType = Typeof.STRING;
 	    CalcParser.ExprContext expr;
 	    Object obj;

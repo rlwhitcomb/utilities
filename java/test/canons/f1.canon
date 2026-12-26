@@ -126,10 +126,10 @@
 >r1 = {r: 5, i: 7} -> { r: 5, i: 7 }
 >complex ([1, 2]) -> ( 1, 2 )
 >complex (r1) -> ( 5, 7 )
->cast ([3, 4], "complex") -> ( 3, 4 )
->cast (r1, "complex") -> ( 5, 7 )
->cast (c5, "array") -> [ 10, -5 ]
->cast (c6, "object") -> { r: -5, i: 5 }
+>castto ([3, 4], "complex") -> ( 3, 4 )
+>castto (r1, "complex") -> ( 5, 7 )
+>castto (c5, "array") -> [ 10, -5 ]
+>castto (c6, "object") -> { r: -5, i: 5 }
 >st1 = {1.3} -> { 1.3 }
 >ls1 = [4.2] -> [ 4.2 ]
 >mp1 = {r: 1.5, i: 6, rational: true} -> { r: 1.5, i: 6, rational: true }
@@ -178,11 +178,11 @@
 >(1, 1) == (2, 2) -> false
 >(2, 2) > (1, 1) -> true
 >ca1 = (1 / 2, 3 / 4) -> ( 0.5, 0.75 )
->s1 = cast (ca1, "set") -> { 0.5, 0.75 }
+>s1 = castTo (ca1, "set") -> { 0.5, 0.75 }
 >complex (s1) -> ( 0.5, 0.75 )
->o1 = cast (ca1, "object") -> { r: 0.5, i: 0.75 }
+>o1 = castTo (ca1, "object") -> { r: 0.5, i: 0.75 }
 >complex (o1) -> ( 0.5, 0.75 )
->li1 = cast (ca1, "array") -> [ 0.5, 0.75 ]
+>li1 = CastTo (ca1, "array") -> [ 0.5, 0.75 ]
 >ca1 === complex (li1) -> true
 >cb1 = complex ('2/3+5/6i') -> ( 2/3, 5/6 )
 >cb2 = (3 / 4, 7 / 9) -> ( 3/4, 7/9 )
