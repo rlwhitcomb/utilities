@@ -974,6 +974,8 @@
  *	    #855: Allow "_" modifier for Roman formatting to disallow extended characters.
  *	25-Dec-2026 (rlwhitcomb)
  *	    #860: Rename "cast" to "castto"; rename "typeof" function.
+ *	30-Dec-2026
+ *	    #648: Only evaluate the first argument of "max", "min", "sumof", and "productof" once.
  */
 package info.rlwhitcomb.calc;
 
@@ -6015,41 +6017,30 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	}
 
 	/**
-	 * Recursively descend to the leaf values in the first object of a min/max/join list
-	 * to find the actual first value, in order to determine if the comparisons will be
-	 * done as string or numeric.
+	 * Evaluate the first argument to {@code min}, {@code max}, {@code sumof}, or {@code productof}
+	 * exactly once, descending into any lists, maps, or sets to get to the actual leaf values.
+	 * <p> The first of these values determines which conversion to use for all the arguments, and then
+	 * the values themselves must be used (instead of evaluating the argument again) to build the final
+	 * list, so that any side effects of the evaluation only happen once.
 	 *
-	 * @param eCtx	  The value context we're evaluating (i.e., the first parse tree).
-	 * @param obj	  The first object, which could be an object, a list, or an actual value.
-	 * @param forJoin Whether or not this is a "join" operation.
-	 * @return	  The real first value, descending to the lowest level of a compound object.
+	 * @param firstCtx The parse tree of the first argument.
+	 * @return	   The (unconverted) leaf values of that argument, which could be empty.
+	 * @see #conversionFromFirst
 	 */
-	private Object getFirstValue(final ParserRuleContext eCtx, final Object obj, final boolean forJoin) {
-	    Object value = evaluate(eCtx, obj);
+	private List<Object> evaluateFirstArgument(final CalcParser.ExprContext firstCtx) {
+	    List<Object> firstValues = new ArrayList<>();
+	    buildFlatMap(firstCtx, evaluate(firstCtx), firstValues, Conversion.UNCHANGED, false);
+	    return firstValues;
+	}
 
-	    nullCheck(value, eCtx);
-
-	    if (!forJoin) {
-		if (value instanceof ArrayScope) {
-		    @SuppressWarnings("unchecked")
-		    ArrayScope<Object> list = (ArrayScope<Object>) value;
-		    return list.size() > 0 ? getFirstValue(eCtx, list.getValue(0), forJoin) : null;
-		}
-		else if (value instanceof ObjectScope) {
-		    @SuppressWarnings("unchecked")
-		    ObjectScope map = (ObjectScope) value;
-		    Iterator<Object> iter = map.values().iterator();
-		    return iter.hasNext() ? getFirstValue(eCtx, iter.next(), forJoin) : null;
-		}
-		else if (value instanceof SetScope) {
-		    @SuppressWarnings("unchecked")
-		    SetScope<Object> set = (SetScope<Object>) value;
-		    Iterator<Object> iter = set.set().iterator();
-		    return iter.hasNext() ? getFirstValue(eCtx, iter.next(), forJoin) : null;
-		}
-	    }
-
-	    return value;
+	/**
+	 * Determine the conversion to use for all the arguments from the first actual value.
+	 *
+	 * @param firstValues The result of {@link #evaluateFirstArgument}.
+	 * @return	      The appropriate conversion for the type of the first value.
+	 */
+	private Conversion conversionFromFirst(final List<Object> firstValues) {
+	    return Conversion.fromValue(firstValues.isEmpty() ? null : firstValues.get(0), settings.rationalMode);
 	}
 
 	/**
@@ -6062,7 +6053,7 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	 * @param conv		Conversion for the result list values (determined by the first actual value, or always
 	 *			{@code true} for {@code join}).
 	 * @param forJoin	{@code true} for a "join" operation, which will not recurse into lists or maps to begin with.
-	 * @see #getFirstValue
+	 * @see #evaluateFirstArgument
 	 */
 	private void buildFlatMap(
 		final ParserRuleContext ctx,
@@ -6152,19 +6143,27 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	 * @return	  The "flat map" of the values from those arguments.
 	 */
 	private List<Object> buildFlatMap(final List<CalcParser.ExprContext> exprs, final boolean forJoin, final Conversion conv) {
+	    List<Object> objects = new ArrayList<>();
 	    Conversion conversion = conv;
+	    int start = 0;
+
 	    if (conversion == null) {
 		// Do a "peek" inside any lists or maps to get the first value
 		CalcParser.ExprContext firstCtx = exprs.get(0);
-		conversion = Conversion.fromValue(getFirstValue(firstCtx, evaluate(firstCtx), forJoin), settings.rationalMode);
+		List<Object> firstValues = evaluateFirstArgument(firstCtx);
+		conversion = conversionFromFirst(firstValues);
 		// Don't do INTEGER unless specifically requested
 		if (conversion == Conversion.INTEGER)
 		    conversion = Conversion.DECIMAL;
+
+		// The first argument has already been evaluated, so don't do it again
+		for (Object value : firstValues) {
+		    buildFlatMap(firstCtx, value, objects, conversion, forJoin);
+		}
+		start = 1;
 	    }
 
-	    List<Object> objects = new ArrayList<>();
-
-	    for (CalcParser.ExprContext eCtx : exprs) {
+	    for (CalcParser.ExprContext eCtx : exprs.subList(start, exprs.size())) {
 		buildFlatMap(eCtx, evaluate(eCtx), objects, conversion, forJoin);
 	    }
 
@@ -8432,13 +8431,14 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	    CalcParser.RangeExprContext rangeExpr = ctx.rangeExpr();
 	    if (rangeExpr == null) {
 		List<CalcParser.ExprContext> exprs = ctx.exprN().exprList().expr();
-		conv = Conversion.fromValue(getFirstValue(ctx, evaluate(exprs.get(0)), false), settings.rationalMode);
+		List<Object> firstValues = evaluateFirstArgument(exprs.get(0));
+		conv = conversionFromFirst(firstValues);
 		if (settings.rationalMode)
 		    conv = Conversion.FRACTION;
 		else if (conv == Conversion.STRING || conv == Conversion.INTEGER)
 		    conv = Conversion.DECIMAL;
 
-		List<Object> objects = buildValueList(this, exprs, conv);
+		List<Object> objects = buildValueList(this, exprs, firstValues, conv);
 		sumVisitor = new SumOfVisitor(ctx, conv);
 
 		for (Object obj : objects) {
@@ -8543,13 +8543,14 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	    CalcParser.RangeExprContext rangeExpr = ctx.rangeExpr();
 	    if (rangeExpr == null) {
 		List<CalcParser.ExprContext> exprs = ctx.exprN().exprList().expr();
-		conv = Conversion.fromValue(getFirstValue(ctx, evaluate(exprs.get(0)), false), settings.rationalMode);
+		List<Object> firstValues = evaluateFirstArgument(exprs.get(0));
+		conv = conversionFromFirst(firstValues);
 		if (settings.rationalMode)
 		    conv = Conversion.FRACTION;
 		else if (conv == Conversion.STRING || conv == Conversion.INTEGER)
 		    conv = Conversion.DECIMAL;
 
-		List<Object> objects = buildValueList(this, exprs, conv);
+		List<Object> objects = buildValueList(this, exprs, firstValues, conv);
 		productVisitor = new ProductOfVisitor(ctx, conv);
 
 		for (Object obj : objects) {

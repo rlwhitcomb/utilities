@@ -288,6 +288,8 @@
  *	    Further fix (for Windows mostly), with illegal Unicode escape in an input string.
  *	09-May-2026 (rlwhitcomb)
  *	    #833:  Add new form of "convert" for int[].
+ *	30-Dec-2026
+ *	    #648: New form of "buildValueList" with the first argument already evaluated.
  */
 package info.rlwhitcomb.calc;
 
@@ -3305,6 +3307,30 @@ public final class CalcUtil
 	    for (CalcParser.ExprContext exprCtx : exprs) {
 		buildValueList(visitor, exprCtx, visitor.evaluateToValue(exprCtx), objects, conversion, 0);
 	    }
+
+	    return objects;
+	}
+
+	/**
+	 * Traverse the expression list for the "sumof" and "productof" functions, where the first
+	 * expression has already been evaluated (in order to determine the conversion), and so must
+	 * not be evaluated again.
+	 *
+	 * @param visitor     Visitor used to evaluate expressions.
+	 * @param exprs	      The parsed list of expression contexts.
+	 * @param firstValues The values obtained from evaluating the first expression.
+	 * @param conversion  How or whether to convert the values for the final list.
+	 * @return	      The completely built "flat map" of values.
+	 */
+	public static List<Object> buildValueList(final CalcObjectVisitor visitor, final List<CalcParser.ExprContext> exprs,
+		final List<Object> firstValues, final Conversion conversion) {
+	    List<Object> objects = new ArrayList<>();
+
+	    for (Object value : firstValues) {
+		buildValueList(visitor, exprs.get(0), value, objects, conversion, 0);
+	    }
+
+	    objects.addAll(buildValueList(visitor, exprs.subList(1, exprs.size()), conversion));
 
 	    return objects;
 	}

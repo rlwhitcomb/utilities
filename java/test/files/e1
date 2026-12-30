@@ -1486,6 +1486,23 @@ ProductOf 3..11,2
 $ration on { productof 3/5, 5/6, 7/8, 8/9 }
 ProductOf 3*k + 5*i + 4*j, 9
 
+# #648: the arguments should only be evaluated once
+var visits = 0
+define visit(n) = { visits++; n }
+define visit5 = { visits++; 5 }
+max(visit(2), visit(1))
+visits
+min(visit(2), visit(1))
+visits
+sumof(visit(2), visit(1))
+visits
+productof(visit(2), visit(1))
+visits
+max([visit5, 1], 2)
+visits
+sumof({a: visit5, b: 1}, 2)
+visits
+
 #
 # "arrayof" tests, especially with dot ranges
 #
