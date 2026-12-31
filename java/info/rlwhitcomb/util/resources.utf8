@@ -1,7 +1,7 @@
 #
 # The MIT License (MIT)
 #
-# Copyright (c) 2014-2018,2020-2025 Roger L. Whitcomb.
+# Copyright (c) 2014-2018,2020-2026 Roger L. Whitcomb.
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -167,6 +167,8 @@
 #	    #781: New error message for illegal char escape sequences.
 #	14-Nov-2025 (rlwhitcomb)
 #	    #785: Move copyright string out of resources into "build.properties"
+#	16-Dec-2026 (rlwhitcomb)
+#	    #145: New error for ClassUtil.createAndSetValues.
 #
 
 #
@@ -203,6 +205,7 @@ char.validFalseStrings		= F, No, N, Off
 #
 class.optionFieldSet	= Option field "%1$s" is set but not supported.
 class.nullObject	= Null input not allowed.
+class.fieldCannotSet	= Cannot set value for field "%1$s"
 
 #
 # From DirectoryProcessor.java

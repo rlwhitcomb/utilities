@@ -974,10 +974,15 @@
  *	    #855: Allow "_" modifier for Roman formatting to disallow extended characters.
  *	25-Dec-2026 (rlwhitcomb)
  *	    #860: Rename "cast" to "castto"; rename "typeof" function.
+ *	30-Dec-2026 (rlwhitcomb)
+ *	    #145: Add "readCSV" and "writeCSV" methods (latter is not implemented yet).
  */
 package info.rlwhitcomb.calc;
 
 import de.onyxbits.SemanticVersion;
+import info.rlwhitcomb.csv.CSVFormat;
+import info.rlwhitcomb.csv.CSVReader;
+import info.rlwhitcomb.csv.CSVRecord;
 import info.rlwhitcomb.directory.FileInfo;
 import info.rlwhitcomb.directory.Match;
 import info.rlwhitcomb.logging.Logging;
@@ -8176,6 +8181,57 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	    catch (IOException ioe) {
 		throw new CalcExprException(ioe, ctx);
 	    }
+	}
+
+	@Override
+	public Object visitReadCSVExpr(CalcParser.ReadCSVExprContext ctx) {
+	    List<CalcParser.ExprContext> exprs = ctx.readCSVExprs().expr();
+
+	    String fileName = getStringValue(exprs.get(0));
+	    CalcParser.ExprContext optionsCtx = exprs.size() > 1 ? exprs.get(1) : null;
+	    Charset cs = exprs.size() > 2 ? getCharsetValue(exprs.get(2), false) : null;
+
+	    Object options = optionsCtx != null ? evaluateToValue(optionsCtx) : null;
+	    CSVFormat format;
+
+	    if (options == null) {
+		format = new CSVFormat();
+	    }
+	    else if (options instanceof ObjectScope) {
+		Map<String, Object> values = ((ObjectScope) options).map();
+		try {
+		    format = ClassUtil.createAndSetValues(CSVFormat.class, values);
+		}
+		catch (Throwable ex) {
+		    throw new CalcExprException(ex, optionsCtx);
+		}
+	    }
+	    else {
+		throw new CalcExprException(optionsCtx, "%calc#needOptions", typeName(options));
+	    }
+
+	    ArrayScope<ObjectScope> result = new ArrayScope<>();
+
+	    try (Reader reader = newReader(fileName, cs)) {
+		CSVReader csvr = new CSVReader(reader, format);
+		int numberOfRecords = 0;
+		for (CSVRecord record : csvr) {
+		    numberOfRecords++;
+		    ObjectScope newRow = new ObjectScope(record.getRecordMap());
+		    result.add(newRow);
+		}
+	    }
+	    catch (IOException ioe) {
+		throw new CalcExprException(ioe, ctx);
+	    }
+
+	    return result;
+	}
+
+	@Override
+	public Object visitWriteCSVExpr(CalcParser.WriteCSVExprContext ctx) {
+System.out.println("writeCSV");
+	    return null;
 	}
 
 	@Override

@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright (c) 2012-2014,2016-2018,2020-2025 Roger L. Whitcomb.
+ * Copyright (c) 2012-2014,2016-2018,2020-2026 Roger L. Whitcomb.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -78,6 +78,7 @@
  *  05-Feb-24 rlw #645	"fullToString" method for debugging purposes.
  *  26-Mar-25 rlw ----	Move "isInteger" into MathUtil.
  *  12-Oct-25 rlw #146	Add "createAndSetValues" from a Map; handle "char" fields there.
+ *  16-Dec-26 rlw #145	Handle "with" methods, and use @Scriptable to find accessible fields or methods.
  */
 package info.rlwhitcomb.util;
 
@@ -108,9 +109,6 @@ import static info.rlwhitcomb.util.Constants.*;
  */
 public final class ClassUtil
 {
-	/** Pattern used to parse out the generic type class name from a field. */
-	private static Pattern GENERIC_PATTERN = Pattern.compile("[^<]+<([\\.\\w\\$]+)>.*");
-
 	/** A string to describe the situation where caller information is not available. */
 	public static final String UNKNOWN_CALLER = "<unknown caller>";
 
@@ -195,14 +193,12 @@ public final class ClassUtil
 	}
 
 
-	private static Field findField(final Field[] fields, final String fieldName)
-		throws NoSuchFieldException
-	{
-	    for (Field field : fields) {
-		if (field.getName().equalsIgnoreCase(fieldName))
-		    return field;
+	private static Object findAccessMethod(final List<ScriptableObject> scriptables, final String name, final Access access) {
+	    for (ScriptableObject scriptable : scriptables) {
+		if (scriptable.name.equalsIgnoreCase(name) && scriptable.access.hasProper(access))
+		    return scriptable.fieldOrMethod;
 	    }
-	    throw new NoSuchFieldException(fieldName);
+	    return null;
 	}
 
 	private static Method findMethod(final Method[] methods, final String methodName)
@@ -215,50 +211,141 @@ public final class ClassUtil
 	    throw new NoSuchMethodException(methodName);
 	}
 
-	private static Method findMethod(final Method[] methods, final String methodName, final Class<?> paramType)
-		throws NoSuchMethodException
-	{
-	    for (Method method : methods) {
-		if (method.getName().equalsIgnoreCase(methodName)) {
-		    Class<?>[] parameterTypes = method.getParameterTypes();
-		    if (parameterTypes.length == 1 && parameterTypes[0] == paramType)
-			return method;
-		}
-	    }
-	    throw new NoSuchMethodException(methodName);
-	}
-
 	/**
-	 * Lookup the given property name in the given class
-	 * and see if it exists and has the {@link Scriptable} annotation.
+	 * Convert the given object to a suitable value for the given field class (which will be a real
+	 * field type or a parameter type for a method.
 	 *
-	 * @param clazz	The class to investigate.
-	 * @param name	Name of the property to find (if possible) in that class.
-	 * @return	Whether or not the property exists there, and has the
-	 *		{@link Scriptable} annotation.
+	 * @param fieldClass  The class we need to become compatible with.
+	 * @param genericType If this class is a generic type, the underlying generic type.
+	 * @param value       A value to assign to that field/parameter class.
+	 * @return            The input value converted to a suitable type.
 	 */
-	public static boolean findScriptable(final Class<?> clazz, final String name) {
-	    Scriptable annotation = null;
-	    try {
-		Field[] fields = clazz.getDeclaredFields();
-		Field field = findField(fields, name);
-		annotation = field.getAnnotation(Scriptable.class);
-	    }
-	    catch (NoSuchFieldException nsfe) {
-		try {
-		    Method[] methods = clazz.getDeclaredMethods();
-		    String getMethodName = String.format("get%1$c%2$s",
-			Character.toUpperCase(name.charAt(0)),
-			name.substring(1));
-		    Method method = findMethod(methods, getMethodName);
-		    annotation = method.getAnnotation(Scriptable.class);
-		}
-		catch (NoSuchMethodException nsme) {
-		}
-	    }
-	    return (annotation != null);
-	}
+	private static Object convert(final Class<?> fieldClass, final Type genericType, final Object value)
+		throws NoSuchMethodException, IllegalAccessException, InvocationTargetException, ClassNotFoundException
+	{
+	    Class<?> valueClass = value == null ? null : value.getClass();
 
+	    if (fieldClass == String.class) {
+		return value == null ? null : value.toString();
+	    }
+	    else if (fieldClass == char.class) {
+		char ch;
+
+		if (value instanceof Character)
+		    return (Character) value;
+		else if (value instanceof CharSequence)
+		    ch = ((CharSequence) value).charAt(0);
+		else
+		    ch = value.toString().charAt(0);
+
+		return Character.valueOf(ch);
+	    }
+	    else if (fieldClass == boolean.class) {
+		if (value instanceof Boolean)
+		    return (Boolean) value;
+		else if (value instanceof Number)
+		    return ((Number) value).intValue() != 0;
+		else if (value instanceof String)
+		    return Boolean.valueOf((String) value);
+		else
+		    return value;
+	    }
+	    else if (fieldClass == int.class) {
+		if (value instanceof Number)
+		    return ((Number) value).intValue();
+		else if (value instanceof String)
+		    try {
+			return Integer.valueOf((String) value);
+		    }
+		    catch (NumberFormatException nfe) {
+			return Integer.valueOf((String) value, 16);
+		    }
+		else
+		    return value;
+	    }
+	    else if (fieldClass == long.class) {
+		if (value instanceof Number)
+		    return ((Number) value).longValue();
+		else if (value instanceof String)
+		    try {
+			return Long.valueOf((String) value);
+		    }
+		    catch (NumberFormatException nfe) {
+			return Long.valueOf((String) value, 16);
+		    }
+		else
+		    return value;
+	    }
+	    else if (fieldClass == double.class) {
+		if (value instanceof Number)
+		    return ((Number) value).doubleValue();
+		else if (value instanceof String)
+		    return Double.valueOf((String) value);
+		else
+		    return value;
+	    }
+	    else if (fieldClass.isEnum()) {
+		if (value instanceof String) {
+		    Method valueMethod = fieldClass.getDeclaredMethod("valueOf", String.class);
+		    return valueMethod.invoke(null, ((String) value).toUpperCase());
+		}
+		else
+		    return value;
+	    }
+	    else if (fieldClass.isArray()) {
+		if (valueClass.isArray())
+		    return value;
+		else {
+		    // Allow single values of the right type to pass as
+		    // 1-length arrays
+		    Class<?> elementType = fieldClass.getComponentType();
+		    if (elementType == String.class) {
+			String[] array = new String[1];
+			array[0] = value == null ? null : value.toString();
+			return array;
+		    }
+		    // TODO: more types here (we don't need them yet)?
+		}
+	    }
+	    else if (fieldClass.isAssignableFrom(EnumSet.class)) {
+		Class<?> enumClass = Class.forName(genericType.getTypeName()); // ??? WTH ???
+		// Create a list of all the enum values specified by invoking the 'valueOf'
+		// method on each string
+		List<Object> newList = new ArrayList<Object>();
+		Method valueMethod = enumClass.getDeclaredMethod("valueOf", String.class);
+		if (valueClass.isArray()) {
+		    Class<?> elementType = valueClass.getComponentType();
+		    if (elementType == String.class) {
+			int len = Array.getLength(value);
+			for (int j = 0; j < len; j++) {
+			    Object enumValue =
+				valueMethod.invoke(null, ((String) (Array.get(value, j))).toUpperCase());
+			    newList.add(enumValue);
+			}
+		    }
+		    // else what to do??
+		}
+		else if (valueClass == String.class) {
+		    // string value should be [a, b, c]
+		    String[] setValues = CharUtil.getArrayFromSetString((String) value);
+		    for (String oneValue : setValues) {
+			Object enumValue = valueMethod.invoke(null, oneValue.toUpperCase());
+			newList.add(enumValue);
+		    }
+		}
+		// Now create the new set by first invoking the "noneOf" method to create
+		// an empty set, then adding all the list values from above using the
+		// "addAll(Collection)" method
+		EnumSet<? extends Enum<?>> currentSet = null;
+		Method[] fieldMethods = fieldClass.getMethods();
+		Method method = findMethod(fieldMethods, "noneOf");
+		currentSet = (EnumSet<? extends Enum<?>>) method.invoke(null, enumClass);
+		method = findMethod(fieldMethods, "addAll");
+		method.invoke(currentSet, newList);
+		return currentSet;
+	    }
+	    return value;
+	}
 
 	/**
 	 * Construct a given object (from its class) and set the key,value
@@ -304,208 +391,180 @@ public final class ClassUtil
 		throws Throwable
 	{
 	    T obj = null;
+	    String key = "";
+
 	    try {
 		Constructor<T> constructor = clazz.getConstructor();
 		obj = constructor.newInstance();
 		if (obj != null) {
-		    Field[] fields = clazz.getDeclaredFields();
-		    Method[] methods = clazz.getDeclaredMethods();
+		    List<ScriptableObject> scriptables = getScriptables(clazz, Access.WRITABLE);
 
 		    for (int i = 0; i < keys.size(); i++) {
-			String key = keys.get(i);
+			key = keys.get(i);
 			Object value = values.get(i);
-			try {
-			    Field field = findField(fields, key);
+
+			Object fieldOrMethod = findAccessMethod(scriptables, key, Access.WRITABLE);
+
+			if (fieldOrMethod instanceof Field) {
+			    Field field = (Field) fieldOrMethod;
 			    Class<?> fieldClass = field.getType();
-			    Class<?> valueClass = value.getClass();
 			    field.setAccessible(true);
-			    if (fieldClass == String.class) {
-				field.set(obj, value == null ? null : value.toString());
-			    }
-			    else if (fieldClass == char.class) {
-				if (value instanceof Character)
-				    field.setChar(obj, ((Character) value).charValue());
-				else if (value instanceof CharSequence)
-				    field.setChar(obj, ((CharSequence) value).charAt(0));
-				else
-				    field.setChar(obj, value.toString().charAt(0));
-			    }
-			    else if (fieldClass == boolean.class) {
-				if (value instanceof Boolean)
-				    field.setBoolean(obj, ((Boolean) value).booleanValue());
-				else if (value instanceof Number)
-				    field.setBoolean(obj, ((Number) value).intValue() != 0);
-				else if (value instanceof String)
-				    field.setBoolean(obj, Boolean.valueOf((String) value));
-				else
-				    field.set(obj, value);
-			    }
-			    else if (fieldClass == int.class) {
-				if (value instanceof Number)
-				    field.setInt(obj, ((Number) value).intValue());
-				else if (value instanceof String)
-				    try {
-					field.setInt(obj, Integer.valueOf((String) value));
-				    }
-				    catch (NumberFormatException nfe) {
-					field.setInt(obj, Integer.valueOf((String) value, 16));
-				    }
-				else
-				    field.set(obj, value);
-			    }
-			    else if (fieldClass == long.class) {
-				if (value instanceof Number)
-				    field.setLong(obj, ((Number) value).longValue());
-				else if (value instanceof String)
-				    try {
-					field.setLong(obj, Long.valueOf((String) value));
-				    }
-				    catch (NumberFormatException nfe) {
-					field.setLong(obj, Long.valueOf((String) value, 16));
-				    }
-				else
-				    field.set(obj, value);
-			    }
-			    else if (fieldClass == double.class) {
-				if (value instanceof Number)
-				    field.setDouble(obj, ((Number) value).doubleValue());
-				else if (value instanceof String)
-				    field.setDouble(obj, Double.valueOf((String) value));
-				else
-				    field.set(obj, value);
-			    }
-			    else if (fieldClass.isEnum()) {
-				if (value instanceof String) {
-				    Method valueMethod = fieldClass.getDeclaredMethod("valueOf", String.class);
-				    field.set(obj, valueMethod.invoke(null, ((String) value).toUpperCase()));
-				}
-				else
-				    field.set(obj, value);
-			    }
-			    else if (fieldClass.isArray()) {
-				if (valueClass.isArray())
-				    field.set(obj, value);
-				else {
-				    // Allow single values of the right type to pass as
-				    // 1-length arrays
-				    Class<?> elementType = fieldClass.getComponentType();
-				    if (elementType == String.class) {
-					String[] array = new String[1];
-					array[0] = value == null ? null : value.toString();
-					field.set(obj, array);
-				    }
-				    // TODO: more types here (we don't need them yet)?
-				}
-			    }
-			    else if (fieldClass.isAssignableFrom(EnumSet.class)) {
-				Matcher m = GENERIC_PATTERN.matcher(field.toGenericString());
-				Class<?> enumClass = null;
-				if (m.matches()) {
-				    enumClass = Class.forName(m.group(1));
-				}
-				// TODO: else what??  should be impossible
-				// Create a list of all the enum values specified by invoking the 'valueOf'
-				// method on each string
-				List<Object> newList = new ArrayList<Object>();
-				Method valueMethod = enumClass.getDeclaredMethod("valueOf", String.class);
-				if (valueClass.isArray()) {
-				    Class<?> elementType = valueClass.getComponentType();
-				    if (elementType == String.class) {
-					int len = Array.getLength(value);
-					for (int j = 0; j < len; j++) {
-					    Object enumValue =
-						valueMethod.invoke(null, ((String) (Array.get(value, j))).toUpperCase());
-					    newList.add(enumValue);
-					}
-				    }
-				    // else what to do??
-				}
-				else if (valueClass == String.class) {
-				    // string value should be [a, b, c]
-				    String[] setValues = CharUtil.getArrayFromSetString((String) value);
-				    for (String oneValue : setValues) {
-					Object enumValue = valueMethod.invoke(null, oneValue.toUpperCase());
-					newList.add(enumValue);
-				    }
-				}
-				// Now create the new set by first invoking the "noneOf" method to create
-				// an empty set, then adding all the list values from above using the
-				// "addAll(Collection)" method
-				EnumSet<? extends Enum<?>> currentSet = null;
-				Method[] fieldMethods = fieldClass.getMethods();
-				Method method = findMethod(fieldMethods, "noneOf");
-				currentSet = (EnumSet<? extends Enum<?>>) method.invoke(null, enumClass);
-				method = findMethod(fieldMethods, "addAll");
-				method.invoke(currentSet, newList);
-				field.set(obj, currentSet);
-			    }
-			    else {
-				field.set(obj, value);
-			    }
+
+			    Object compatibleValue = convert(fieldClass, field.getGenericType(), value);
+			    field.set(obj, compatibleValue);
 			}
-			catch (NoSuchFieldException nsfe) {
-			    try {
-				String setMethodName = String.format("set%1$c%2$s",
-					Character.toUpperCase(key.charAt(0)),
-					key.substring(1));
-				Method method = findMethod(methods, setMethodName, value.getClass());
-				method.invoke(obj, value);
-			    }
-			    catch (NoSuchMethodException nsme) { }
-			    catch (InvocationTargetException ite) {
-				throw ite.getTargetException();
-			    }
+			else if (fieldOrMethod instanceof Method) {
+			    Method method = (Method) fieldOrMethod;
+			    Class<?>[] parameterTypes = method.getParameterTypes();
+			    Type[] genericParameterTypes = method.getGenericParameterTypes();
+			    Type genericType = genericParameterTypes.length > 0 ? genericParameterTypes[0] : null;
+			    Object compatibleValue = convert(parameterTypes[0], genericType, value);
+			    method.invoke(obj, compatibleValue);
 			}
 		    }
 		}
 	    }
-	    catch (NoSuchMethodException | InstantiationException | IllegalAccessException ex) { }
+	    catch (NoSuchMethodException | InstantiationException | IllegalAccessException ex) {
+		throw new Intl.IllegalStateException("util#class.fieldCannotSet", key);
+	    }
+	    catch (InvocationTargetException ite) {
+		throw ite.getTargetException();
+	    }
+
 	    return obj;
 	}
 
 
-	private static String getFieldFromMethodName(final String methodName) {
-	    String fieldName;
+	/**
+	 * Extract a "field name" given a suitable method name (that is, starting
+	 * with "get", "set", "with", or "is", or the name is "exists").
+	 * @param methodName The actual name of the method, extracted from the class.
+	 * @param access     What type of access we are looking for.
+	 * @return           {@code null} if the method is not a suitable "field" getter
+	 *                   or setter method, or the extracted field name (without
+	 *                   the prefix) if it matches.
+	 */
+	private static String getFieldFromMethodName(final String methodName, final Access access) {
+	    String fieldName = null;
 
-	    if (methodName.startsWith("get")) {
-		fieldName = methodName.substring(3);
+	    // Look for the write/set methods
+	    if (access == Access.WRITABLE) {
+		if (methodName.startsWith("set"))
+		    fieldName = methodName.substring(3);
+		else if (methodName.startsWith("with"))
+		    fieldName = methodName.substring(4);
 	    }
-	    else if (methodName.startsWith("is")) {
-		fieldName = methodName.substring(2);
-	    }
+
+	    // Else, look for read/access value methods
 	    else {
-		return null;
+		if (methodName.startsWith("get"))
+		    fieldName = methodName.substring(3);
+		else if (methodName.startsWith("is"))
+		    fieldName = methodName.substring(2);
+		else if (methodName.equals("exists"))
+		    fieldName = methodName;
 	    }
 
-	    return fieldName.substring(0, 1).toLowerCase() + fieldName.substring(1);
+	    return fieldName != null ? fieldName.substring(0, 1).toLowerCase() + fieldName.substring(1) : null;
 	}
-
 
 	/**
 	 * Tuple object to sort {@link Scriptable} fields and methods by their declared order.
 	 */
 	private static class ScriptableObject implements Comparable<ScriptableObject>
 	{
+		/** {@code -1} if there is no defined order for this field, otherwise {@code 0} or more. */
 		int order;
-		Object fieldOrMethod;
+		/** The field name (extracted from a method name). */
 		String name;
+		/** Whether the field is readable, etc. (always {@link Access#MUTABLE} for regular fields. */
+		Access access;
+		/** Either the {@link Field} or {@link Method} to actually access the data. */
+		Object fieldOrMethod;
 
-		ScriptableObject(int ord, Object fOrM, String nm) {
+		ScriptableObject(int ord, String nm, Access acc, Object fOrM) {
 		    order = ord;
-		    fieldOrMethod = fOrM;
 		    name = nm;
+		    access = acc;
+		    fieldOrMethod = fOrM;
 		}
 
+		/**
+		 * Sort first by {@link #order} if both have it set, otherwise
+		 * alphabetically by {@link #name}, and finally by the {@link #access}
+		 * (read &lt; write &lt; mutable) if the names are the same.
+		 *
+		 * @param o The other object to compare to.
+		 * @return  {@code -1} if "this" is less than "other", {@code 0} if they are equal,
+		 *          and {@code +1} if "other" is greater.
+		 */
 		@Override
 		public int compareTo(ScriptableObject o) {
-		    if (order >= 0 && o.order >= 0) {
+		    // Compare by order only if it is set for both objects
+		    if (order >= 0 && o.order >= 0)
 			return Integer.signum(order - o.order);
-		    }
 
-		    return name.compareTo(o.name);
+		    // If order not set on both, or they are the same, sort by name
+		    int ret = name.compareTo(o.name);
+		    if (ret != 0)
+			return ret;
+
+		    // Finally, if the names are the same, sort so read access comes first
+		    return Integer.signum(access.ordinal() - o.access.ordinal());
 		}
 	}
 
+
+	/**
+	 * Find all the {@link Scriptable} fields (which includes actual fields as well as properties available via
+	 * getter and setter methods) for the given class, according to the desired access.
+	 *
+	 * @param cls           Class for the desired objects to search.
+	 * @param desiredAccess Whether to search for read methods or write methods.
+	 * @return              The sorted list of actual fields as well as properties available via getter/setter methods.
+	 */
+	public static List<ScriptableObject> getScriptables(final Class<?> cls, final Access desiredAccess) {
+	    Field[] fields = cls.getDeclaredFields();
+	    Method[] methods = cls.getDeclaredMethods();
+	    Scriptable annotation;
+	    int order;
+	    Access annotatedAccess;
+	    String key;
+
+	    List<ScriptableObject> objs = new ArrayList<>();
+
+	    for (Field f : fields) {
+		annotation = f.getAnnotation(Scriptable.class);
+		if (annotation != null) {
+		    order = annotation.order();
+		    key = f.getName();
+		    annotatedAccess = annotation.access();
+
+		    if (annotatedAccess.hasProper(desiredAccess)) {
+			objs.add(new ScriptableObject(order, key, annotatedAccess, f));
+		    }
+		}
+	    }
+
+	    for (Method m : methods) {
+		annotation = m.getAnnotation(Scriptable.class);
+		if (annotation != null) {
+		    key = getFieldFromMethodName(m.getName(), desiredAccess);
+		    if (key == null)
+			continue;
+
+		    order = annotation.order();
+		    // Note: here the actual access *could* be set in the annotation
+		    // but probably not since the method name implies it
+		    objs.add(new ScriptableObject(order, key, desiredAccess, m));
+		}
+	    }
+
+	    // Once all the fields are found, sort them appropriately before returning
+	    Collections.sort(objs);
+
+	    return objs;
+	}
 
 	/**
 	 * Traverse the given object, finding the {@link Scriptable} elements, creating a map
@@ -516,40 +575,12 @@ public final class ClassUtil
 	 */
 	public static Map<String, Object> getMapFromObject(final Object obj) {
 	    Map<String, Object> map = new LinkedHashMap<>();
-	    Field[] fields = obj.getClass().getDeclaredFields();
-	    Method[] methods = obj.getClass().getDeclaredMethods();
-	    Scriptable annotation;
-	    int order;
-	    String key;
-	    Class<?> cls;
+	    Class<?> cls = obj.getClass();
 
-	    List<ScriptableObject> objs = new ArrayList<>();
-
-	    for (Field f : fields) {
-		annotation = f.getAnnotation(Scriptable.class);
-		if (annotation != null) {
-		    order = annotation.order();
-		    key = f.getName();
-		    objs.add(new ScriptableObject(order, f, key));
-		}
-	    }
-
-	    for (Method m : methods) {
-		annotation = m.getAnnotation(Scriptable.class);
-		if (annotation != null) {
-		    key = getFieldFromMethodName(m.getName());
-		    if (key == null)
-			continue;
-
-		    order = annotation.order();
-		    objs.add(new ScriptableObject(order, m, key));
-		}
-	    }
-
-	    Collections.sort(objs);
+	    List<ScriptableObject> objs = getScriptables(cls, Access.READABLE);
 
 	    for (ScriptableObject so : objs) {
-		key = so.name;
+		String key = so.name;
 
 		if (so.fieldOrMethod instanceof Field) {
 		    Field f = (Field) so.fieldOrMethod;

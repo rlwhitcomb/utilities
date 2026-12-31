@@ -1,0 +1,26 @@
+>readcsv ('test/data/773.csv') @j -> 
+>[
+>  {
+>    0: "1",
+>    1: "Roger",
+>    2: "This guy is pretty worthless,\n           but he does get some work done,\n           so we're not going to fire him yet."
+>  },
+>  {
+>    0: "2",
+>    1: "Peter",
+>    2: "A little fearful,\n           but great enthusiasm."
+>  }
+>]
+>readcsv ('test/data/773h.csv': {hasHeaderRow: true}) @j -> 
+>[
+>  {
+>    num: "1",
+>    name: "Roger",
+>    comment: "This guy is pretty worthless,\n           but he does get some work done,\n           so we're not going to fire him yet."
+>  },
+>  {
+>    num: "2",
+>    name: "Peter",
+>    comment: "A little fearful,\n           but great enthusiasm."
+>  }
+>]

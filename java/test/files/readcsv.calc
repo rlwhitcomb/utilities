@@ -1,0 +1,2 @@
+readcsv('test/data/773.csv')@j
+readcsv('test/data/773h.csv': { hasHeaderRow: true })@j

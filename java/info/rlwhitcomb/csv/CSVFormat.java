@@ -64,9 +64,12 @@
  *	12-Oct-2025 (rlwhitcomb)
  *	    #146: Add "toString" to produce a JSON-format string representation.
  *	    Add "fromString" to produce one of us from a JSON string.
+ *	26-Dec-2026 (rlwhitcomb)
+ *	    #145: Adjust annotations for use with new Calc CSV functions.
  */
 package info.rlwhitcomb.csv;
 
+import info.rlwhitcomb.annotations.Access;
 import info.rlwhitcomb.annotations.Scriptable;
 import info.rlwhitcomb.json.JSON;
 import info.rlwhitcomb.util.ClassUtil;
@@ -103,37 +106,37 @@ public class CSVFormat
 	public static final char DEFAULT_ESCAPE_CHAR = '\\';
 
 	/** Our custom quote character. */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected char quoteChar = DEFAULT_QUOTE_CHAR;
 
 	/** Our custom right-quote character (if different than the single one). */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected char rightQuoteChar = DEFAULT_QUOTE_CHAR;
 
 	/** Flag for easy testing to see if the left and right quotes are different. */
 	protected boolean handedQuoting = false;
 
 	/** Our custom field separator character. */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected char fieldSepChar = DEFAULT_FIELD_SEP_CHAR;
 
 	/** Our custom record separator string. */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected String recordSep = DEFAULT_RECORD_SEP;
 
 	/** For a one character record separator, that character. */
 	protected char recordSepChar = '\n';
 
 	/** Our custom escape character. */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected char escapeChar = DEFAULT_ESCAPE_CHAR;
 
 	/** Whether or not to preserve extra whitespace in unquoted tokens. */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected boolean preserveWhitespace = false;
 
 	/** Whether or not to ignore empty lines. */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected boolean ignoreEmptyLines = false;
 
 	/** Whether or not the line ending (record separator) is a "normal" value. */
@@ -146,19 +149,19 @@ public class CSVFormat
 	protected boolean disableQuoting = false;
 
 	/** Whether string values are always delimited on output (regardless of contents). */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected boolean alwaysDelimitStrings = false;
 
 	/** Whether to preserve quotes around values on input. */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected boolean preserveQuotes = false;
 
 	/** Whether on input there is a header row before the actual data. */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected boolean hasHeaderRow = false;
 
 	/** Whether to compress whitespace at/after newlines (inside quoted values). */
-	@Scriptable
+	@Scriptable(access = Access.READABLE)
 	protected boolean compressWhitespace = false;
 
 
@@ -205,6 +208,7 @@ public class CSVFormat
 	 *
 	 * @throws	IllegalArgumentException if the quote character is the same as the escape character.
 	 */
+	@Scriptable
 	public CSVFormat withQuoteChar(final char newQuoteChar) {
 	    if (newQuoteChar == escapeChar)
 		throw new Intl.IllegalArgumentException("csv#format.quoteNotEscape");
@@ -228,6 +232,7 @@ public class CSVFormat
 	 *
 	 * @throws	IllegalArgumentException if the quote character is the same as the escape character.
 	 */
+	@Scriptable
 	public CSVFormat withRightQuoteChar(final char newRightQuoteChar) {
 	    if (newRightQuoteChar == escapeChar)
 		throw new Intl.IllegalArgumentException("csv#format.quoteNotEscape");
@@ -276,6 +281,7 @@ public class CSVFormat
 	 *
 	 * @throws	IllegalArgumentException if the separator character is a {@code NUL}.
 	 */
+	@Scriptable
 	public CSVFormat withFieldSepChar(final char newFieldSepChar) {
 	    if (newFieldSepChar == '\0')
 		throw new Intl.IllegalArgumentException("csv#format.fieldSepNotNull");
@@ -337,6 +343,7 @@ public class CSVFormat
 	 *		or if the length is two and both characters are the same, or if the string
 	 *		does not represent a "normal" line ending and the length is greater than one.
 	 */
+	@Scriptable
 	public CSVFormat withRecordSep(final String newRecordSep) {
 	    if (newRecordSep == null || newRecordSep.isEmpty()) {
 		recordSep = DEFAULT_RECORD_SEP;
@@ -394,6 +401,7 @@ public class CSVFormat
 	 *
 	 * @throws	IllegalArgumentException if this escape character is the same as the quote character.
 	 */
+	@Scriptable
 	public CSVFormat withEscapeChar(final char newEscapeChar) {
 	    if (newEscapeChar == quoteChar)
 		throw new Intl.IllegalArgumentException("csv#format.escapeNotQuote");
@@ -410,6 +418,7 @@ public class CSVFormat
 	 *
 	 * @return	The updated {@link CSVFormat} object.
 	 */
+	@Scriptable
 	public CSVFormat withPreserveWhitespace(final boolean flag) {
 	    preserveWhitespace = flag;
 	    return this;
@@ -422,6 +431,7 @@ public class CSVFormat
 	 *
 	 * @return	The updated {@link CSVFormat} object.
 	 */
+	@Scriptable
 	public CSVFormat withIgnoreEmptyLines(final boolean flag) {
 	    ignoreEmptyLines = flag;
 	    return this;
@@ -434,6 +444,7 @@ public class CSVFormat
 	 *
 	 * @return	The updated {@link CSVFormat} object.
 	 */
+	@Scriptable
 	public CSVFormat withAlwaysDelimitStrings(final boolean flag) {
 	    alwaysDelimitStrings = flag;
 	    return this;
@@ -446,6 +457,7 @@ public class CSVFormat
 	 *
 	 * @return	The updated {@link CSVFormat} object.
 	 */
+	@Scriptable
 	public CSVFormat withPreserveQuotes(final boolean flag) {
 	    preserveQuotes = flag;
 	    return this;
@@ -458,6 +470,7 @@ public class CSVFormat
 	 *
 	 * @return	The updated {@link CSVFormat} object.
 	 */
+	@Scriptable
 	public CSVFormat withHasHeaderRow(final boolean flag) {
 	    hasHeaderRow = flag;
 	    return this;
@@ -470,6 +483,7 @@ public class CSVFormat
 	 *
 	 * @return	The updated {@link CSVFormat} object.
 	 */
+	@Scriptable
 	public CSVFormat withCompressWhitespace(final boolean flag) {
 	    compressWhitespace = flag;
 	    return this;
