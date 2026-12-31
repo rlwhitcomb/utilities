@@ -86,6 +86,7 @@
  *  22-Jul-25 rlw #677	"divideAndRemainder" and "toIntegerFraction" methods.
  *  10-Dec-25 rlw #643	More continued fraction support.
  *  23-Jan-26 rlw #803	"mediant" method.
+ *  14-Aug-26 rlw #841	"sqrt" method; cleanup exception construction.
  */
 package info.rlwhitcomb.math;
 
@@ -578,7 +579,7 @@ public class BigFraction extends Number
 
 	    // For now (at least), we cannot handle infinite values (divide by zero)
 	    if (signDen == 0)
-		throw new ArithmeticException(Intl.getString("math#fraction.noZeroDenominator"));
+		throw new Intl.ArithmeticException("math#fraction.noZeroDenominator");
 
 	    // Normalize zero to "0/1"
 	    if (signNum == 0) {
@@ -792,7 +793,7 @@ public class BigFraction extends Number
 	    if (isWholeNumber()) {
 		return numer.longValueExact();
 	    }
-	    throw new ArithmeticException(Intl.formatString("calc#noConvertInteger", toString()));
+	    throw new Intl.ArithmeticException("calc#noConvertInteger", this);
 	}
 
 	/**
@@ -816,7 +817,7 @@ public class BigFraction extends Number
 	    if (isWholeNumber()) {
 		return numer.intValueExact();
 	    }
-	    throw new ArithmeticException(Intl.formatString("calc#noConvertInteger", toString()));
+	    throw new Intl.ArithmeticException("calc#noConvertInteger", this);
 	}
 
 	/**
@@ -1018,7 +1019,7 @@ public class BigFraction extends Number
 	 */
 	public BigFraction divide(final long value) {
 	    if (value == 0L)
-		throw new ArithmeticException(Intl.getString("math#fraction.divideByZero"));
+		throw new Intl.ArithmeticException("math#fraction.divideByZero");
 	    else if (value == 1L)
 		return this;
 
@@ -1034,7 +1035,7 @@ public class BigFraction extends Number
 	 */
 	public BigFraction divide(final BigInteger value) {
 	    if (value.equals(BigInteger.ZERO))
-		throw new ArithmeticException(Intl.getString("math#fraction.divideByZero"));
+		throw new Intl.ArithmeticException("math#fraction.divideByZero");
 	    else if (value.equals(BigInteger.ONE))
 		return this;
 	    else if (this.equals(ONE))
@@ -1052,7 +1053,7 @@ public class BigFraction extends Number
 	 */
 	public BigFraction divide(final BigFraction other) {
 	    if (other.isZero())
-		throw new ArithmeticException(Intl.getString("math#fraction.divideByZero"));
+		throw new Intl.ArithmeticException("math#fraction.divideByZero");
 	    else if (isZero())
 		return ZERO;
 	    else if (other.equals(ONE))
@@ -1168,6 +1169,51 @@ public class BigFraction extends Number
 	}
 
 	/**
+	 * Quick computation of {@code 1/2} of this value; that is {@code numer / (denom × 2)}.
+	 *
+	 * @return This value divided by two.
+	 */
+	public BigFraction oneHalf() {
+	    return new BigFraction(numer, denom.shiftLeft(1));
+	}
+
+	/**
+	 * Compute the square root of this (positive) fraction, up to the given precision.
+	 *
+	 * @param mc Precision to use to determine when to terminate the iteration.
+	 * @return   New fraction which is the square root of the input, computed
+	 *           to within the given precision.
+	 * @throws ArithmeticException if the value is negative
+	 */
+	public BigFraction sqrt(final MathContext mc) {
+	    if (signum() < 0)
+		throw new Intl.ArithmeticException("math#math.sqrtNegative");
+
+	    if (MathUtil.isPerfectSquare(numer) && MathUtil.isPerfectSquare(denom))
+		return new BigFraction(MathUtil.isqrt(numer), MathUtil.isqrt(denom));
+
+	    BigFraction lastResult = compareTo(ONE) > 0 ? oneHalf() : new BigFraction(numer.shiftLeft(1), denom);;
+	    BigDecimal lastDecimal = lastResult.toDecimal(mc);
+System.out.println("sqrt: this = " + this + ", lastResult = " + lastResult);
+System.out.println("sqrt: lastDecimal = " + lastDecimal);
+
+	    for (;;) {
+		// Next iteration of Heron's method
+		BigFraction nextResult = lastResult.add(this.divide(lastResult)).oneHalf();
+		BigDecimal nextDecimal = nextResult.toDecimal(mc);
+System.out.println("sqrt: this = " + this + ", nextResult = " + nextResult);
+System.out.println("sqrt: lastDecimal = " + lastDecimal + ", nextDecimal = " + nextDecimal);
+		if (nextDecimal.equals(lastDecimal))
+		    break;
+
+		lastResult = nextResult;
+		lastDecimal = nextDecimal;
+	    }
+
+	    return lastResult;
+	}
+
+	/**
 	 * Return the absolute value of this fraction.
 	 * <p> Since the sign is normalized to be always in the numerator, just
 	 * take the absolute value of the numerator.
@@ -1234,7 +1280,7 @@ public class BigFraction extends Number
 	    BigInteger gcd = a.gcd(b);
 
 	    if (gcd.equals(BigInteger.ZERO))
-		throw new ArithmeticException(Intl.getString("math#fraction.divideByZero"));
+		throw new Intl.ArithmeticException("math#fraction.divideByZero");
 
 	    return a.multiply(b).divide(gcd);
 	}
@@ -1323,7 +1369,7 @@ public class BigFraction extends Number
 	    if (isWholeNumber()) {
 		return numer;
 	    }
-	    throw new ArithmeticException(Intl.formatString("calc#noConvertInteger", this));
+	    throw new Intl.ArithmeticException("calc#noConvertInteger", this);
 	}
 
 	/**
