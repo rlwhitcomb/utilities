@@ -210,6 +210,8 @@
 #	    Reduce precision of timing messages to just microseconds (from nanos).
 #	05-Apr-2026 (rlwhitcomb)
 #	    #824: Error message for invalid logging level.
+#	16-Dec-2026 (rlwhitcomb)
+#	    #145: New errors for "readCSV" and "writeCSV".
 #
 
 #
@@ -241,6 +243,7 @@ enumKey		= <a>enum<x> %1$s
 varKey		= <a>var<x> %1$s
 expectNotOption	= <e>Expecting <y>%1$s<.> value, not the <v>%2$s<.> option.<r>
 expectValue	= <e>Expecting <y>%1$s<.> value.<r>
+needOptions	= <e>Expecting <y>options<.> value, not a <v>%1$s<.><r>
 noOptionValue	= <e>Value for <y>%1$s<.> option was not given.<r>
 unknownOption	= Unknown option <u>%1$s<.>; ignoring.
 inOutError	= <e>I/O Error: %1$s<r>
@@ -362,8 +365,8 @@ unknownOutput		= Unknown output type: <y>%1$s<.>
 # From CalcUtil
 #
 valueNotNull		= Value of <y>%1$s<.> is undefined (that is, <u>null<.>)
-noConvertDecimal	= Unable to convert value of <y>%1$s<.> type to decimal number
-noConvertFraction	= Unable to convert value of <y>%1$s<.> type to fraction
+noConvertDecimal	= Unable to convert value <u>%1$s<.> of <y>%2$s<.> type to decimal number
+noConvertFraction	= Unable to convert value <u>%1$s<.> of <y>%2$s<.> type to fraction
 unknownType		= Unknown value type: <y>%1$s<.>
 vectorSizeMismatch	= List sizes <y>%1$d<.> and <y>%2$d<.> must be the same for this operation.
 

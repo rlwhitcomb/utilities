@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright (c) 2020-2023 Roger L. Whitcomb.
+ * Copyright (c) 2020-2023,2026 Roger L. Whitcomb.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -45,6 +45,7 @@
  *			"saving" process. Allow "~" as user.home directory.
  *  04-Nov-23 rlw #633	Allow "-opt" and "-noopt" for environment options.
  *  12-Dec-23 rlw ----	Rename "MaxInt.pos()" to "zero()".
+ *  25-Dec-26 rlw ----	Correct misspelling in documentation.
  */
 package info.rlwhitcomb.directory;
 
@@ -591,8 +592,8 @@ System.out.println("size = " + basicAttrs.size() + ", createTime = " + basicAttr
 	 * Get the set of DOS attributes for the given file.
 	 *
 	 * @param file	The file we're working on.
-	 * @return	The set of attributes for the file. A normal, writeable file will have
-	 *		an empty set (or {@link #NORMAL}.
+	 * @return	The set of attributes for the file. A normal, writable file will have
+	 *		an empty set (or {@link #NORMAL}).
 	 */
 	private static Set<Attribute> getAttributes(final File file) {
 	    Set<Attribute> result = NORMAL;

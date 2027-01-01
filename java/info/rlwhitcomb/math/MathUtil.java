@@ -86,6 +86,7 @@
  *  20-May-26 rlw #834	Convert to using BitSet for prime number sieve.
  *  23-May-26 rlw #834	Tweaks to the sieve calculations.
  *  23-May-26 rlw #835	Change return value from "isPrime" to reflect "probably prime".
+ *  14-Aug-26 rlw #841	New "digitSum" method for big integers; also "isqrt".
  */
 package info.rlwhitcomb.math;
 
@@ -1187,7 +1188,50 @@ public final class MathUtil
 	}
 
 	/**
-	 * Find the square root of a number, which could be real or complex.
+	 * Find the positive integer square root of an integer (non-negative), using the ancient Heron's
+	 * method to quickly converge to the best result. For a perfect square the value will be exact
+	 * while the result will be {@code floor(sqrt(x))} (the greatest integer less or equal the exact
+	 * root).
+	 *
+	 * @param x	The value to find the integer square root of.
+	 * @return	The {@code floor(sqrt(x))} value.
+	 * @throws	IllegalArgumentException if the value is negative.
+	 * @see		#sqrt
+	 * @see		#sqrt2
+	 */
+	public static BigInteger isqrt(final BigInteger x) {
+	    int sign = x.signum();
+
+	    if (sign == 0 || x.equals(BigInteger.ONE))
+		return x;
+
+	    if (sign < 0)
+		throw new Intl.IllegalArgumentException("math#math.sqrtNegative");
+
+	    // This method doesn't depend crucially on the initial guess, so just use 1/2 the value
+	    BigInteger trial_root = x.shiftRight(1);
+	    BigInteger result = trial_root;
+	    BigInteger lastResult = result;
+
+	    logger.debug("isqrt: trial_root = %1$s", trial_root.toString());
+	    // 50 is somewhat arbitrary; the algorithm is "quadratically convergent" meaning the
+	    // number of correct digits roughly doubles with each iteration; so 50 iterations
+	    // should give roughly a quadrillion correct digits (LOL)
+	    for (int i = 0; i < 50; i++) {
+		result = result.add(x.divide(result)).shiftRight(1);
+		logger.debug("isqrt: result = %1$s, lastResult = %2$s", result.toString(), lastResult.toString());
+		if (result.equals(lastResult)) {
+		    logger.debug("isqrt: break out after %1$d iterations", i);
+		    break;
+		}
+		lastResult = result;
+	    }
+	    logger.debug("isqrt: result = %1$s", result.toString());
+	    return result;
+	}
+
+	/**
+	 * Find the real or complex square root of the input number.
 	 *
 	 * @param x	The value to find the square root of.
 	 * @param mc	The {@code MathContext} to use for rounding / calculating the result.
@@ -1204,12 +1248,14 @@ public final class MathUtil
 	}
 
 	/**
-	 * Find the positive square root of a number (non-negative).
+	 * Find the positive square root of a number (non-negative), using the ancient Heron's
+	 * method to quickly converge to the best result.
 	 *
 	 * @param x	The value to find the square root of.
 	 * @param mc	The {@code MathContext} to use for rounding / calculating the result.
 	 * @return	The {@code sqrt(x)} value such that {@code x = result * result}.
 	 * @throws	IllegalArgumentException if the value is negative.
+	 * @see		#sqrt2
 	 */
 	public static BigDecimal sqrt(final BigDecimal x, final MathContext mc) {
 	    int sign = x.signum();
@@ -1220,18 +1266,21 @@ public final class MathUtil
 	    if (sign < 0)
 		throw new Intl.IllegalArgumentException("math#math.sqrtNegative");
 
+	    // This method doesn't depend crucially on the initial guess, so just come up with
+	    // about 1/2 the magnitude of the incoming value
 	    BigDecimal trial_root = BigDecimal.ONE.movePointRight((x.precision() - x.scale()) / 2);
 	    BigDecimal result = trial_root;
 	    BigDecimal lastResult = result;
 
 	    logger.debug("sqrt: trial_root = %1$s", trial_root.toPlainString());
-	    // 50 is entirely arbitrary; normally the results converge in 5-10 iterations
-	    // up to 100s of digits
+	    // 50 is somewhat arbitrary; the algorithm is "quadratically convergent" meaning the
+	    // number of correct digits roughly doubles with each iteration; so 50 iterations
+	    // should give roughly a quadrillion correct digits (LOL)
 	    for (int i = 0; i < 50; i++) {
 		result = result.add(x.divide(result, mc)).divide(D_TWO, mc);
 		logger.debug("sqrt: result = %1$s, lastResult = %2$s", result.toPlainString(), lastResult.toPlainString());
 		if (result.equals(lastResult)) {
-		    logger.debug("sqrt: break out early, i = %1$d", i);
+		    logger.debug("sqrt: break out after %1$d iterations", i);
 		    break;
 		}
 		lastResult = result;
@@ -2359,6 +2408,42 @@ public final class MathUtil
 	    }
 
 	    return intArray;
+	}
+
+	/**
+	 * Return a single digit sum of the digits of the given number. This is used to
+	 * determine if the value is a perfect square or not (must be 1, 4, 7, or 9).
+	 *
+	 * @param value Input value to sum.
+	 * @return      A single digit residue from repeatedly summing the digits.
+	 */
+	public static int digitSum(final BigInteger value) {
+	    String digits = value.toString();
+	    while (digits.length() > 1) {
+		/* A word about the choice of "int" here: for many reasons we don't expect a BigInteger of more than
+		 * (say) 1,000,000 digits. If each digit is max value of 9 then the largest sum we could possibly
+		 * get would be 9*1,000,000 or 9,000,000 or well within the 2 billion range of 32-bit int. QED
+		 */
+		int sum = digits.codePoints().map(cp -> Character.getNumericValue(cp)).sum();
+		digits = Integer.toString(sum);
+	    }
+	    return Integer.parseInt(digits);
+	}
+
+	/**
+	 * Is the given integer a perfect square?
+	 *
+	 * @param value Input value to check for "squareness".
+	 * @return      Whether or not the value is a perfect square.
+	 */
+	public static boolean isPerfectSquare(final BigInteger value) {
+	    int digits = digitSum(value);
+	    if (digits == 1 || digits == 4 || digits == 7 || digits == 9) {
+		BigInteger trialRoot = isqrt(value);
+		if (value.equals(trialRoot.multiply(trialRoot)))
+		    return true;
+	    }
+	    return false;
 	}
 
 }

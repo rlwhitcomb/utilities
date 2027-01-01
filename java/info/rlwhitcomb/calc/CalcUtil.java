@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright (c) 2021-2025 Roger L. Whitcomb.
+ * Copyright (c) 2021-2026 Roger L. Whitcomb.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -287,7 +287,9 @@
  *	    to "inputToValue".
  *	    Further fix (for Windows mostly), with illegal Unicode escape in an input string.
  *	09-May-2026 (rlwhitcomb)
- *	    #833:  Add new form of "convert" for int[].
+ *	    #833: Add new form of "convert" for int[].
+ *	04-Nov-2026 (rlwhitcomb)
+ *	    More Javadoc and cleanup.
  *	30-Dec-2026
  *	    #648: New form of "buildValueList" with the first argument already evaluated.
  */
@@ -357,13 +359,19 @@ public final class CalcUtil
 	/** Fourth root symbol. */
 	public static final String FT_ROOT = "\u221C";
 
+	/** Line separator (used for debug displays). */
+	private static final String LINE_SEP = Environment.lineSeparator();
+
+	/** Number of spaces for each indent level. */
+	private static final int INDENT_SIZE = 3;
+
 
 	/** Private constructor since this is a static class. */
 	private CalcUtil() { }
 
 
 	/**
-	 * Flags for how to format tree text, depending on context.
+	 * Flags for how to format text from a parse tree node, depending on context.
 	 */
 	private static class TreeTextOptions
 	{
@@ -377,7 +385,7 @@ public final class CalcUtil
 		boolean spaceOpenParen = true;
 		/** {@code false} means <code>"{...}"</code>, while {@code true} means <code>"{ ... }"</code> */
 		boolean spaceBraces = false;
-		/** Level of indent (each is 3 spaces) for the new lines. */
+		/** Level of indent (each is {@link #INDENT_SIZE} spaces) for the new lines. */
 		int level = 0;
 
 
@@ -407,16 +415,24 @@ public final class CalcUtil
 	    return CharUtil.rtrim(CharUtil.quoteControl(buf.toString()));
 	}
 
-	private static void getSimpleTreeText(final StringBuilder buf, final ParseTree ctx) {
-	    int count = ctx.getChildCount();
+	/**
+	 * Recursive descent of the parse tree to pull out the text from the given
+	 * tree node or its children.
+	 *
+	 * @param buf  The buffer to build the final text in.
+	 * @param node Root or sub-node to extract the text from.
+	 */
+	private static void getSimpleTreeText(final StringBuilder buf, final ParseTree node) {
+	    int count = node.getChildCount();
 	    if (count == 0) {
-		buf.append(ctx.getText());
+		buf.append(node.getText());
 	    }
 	    else {
 		for (int i = 0; i < count; i++) {
-		    getSimpleTreeText(buf, ctx.getChild(i));
+		    getSimpleTreeText(buf, node.getChild(i));
 		}
 	    }
+	    // Strip all trailing blanks, but add a single one back in
 	    int len = buf.length();
 	    while (len > 0) {
 		if (buf.charAt(--len) != ' ')
@@ -427,9 +443,9 @@ public final class CalcUtil
 	}
 
 	/**
-	 * Try to derive a "nice" name for the object, which should be a parse tree node.
+	 * Try to derive a "nice" name for the object (presumed to be a parse tree node).
 	 *
-	 * @param obj The parse tree object for which we want a good name for display.
+	 * @param obj The parse tree node for which we want a good name for display.
 	 * @return    A suitable name for this object for display.
 	 */
 	static String objName(Object obj) {
@@ -439,19 +455,21 @@ public final class CalcUtil
 	}
 
 	/**
-	 * Append the tree node display name (olus newline) to the buffer being built.
+	 * Append the tree node display name (plus newline) to the buffer being built, then
+	 * descend through the node's children to display them (at the next indent level)
+	 * underneath this parent node.
 	 *
 	 * @param buf   The buffer to build the entire string in.
 	 * @param ctx   Current parse tree node to print.
 	 * @param level Indent level of this node (should start at zero for the root node).
 	 */
 	private static void printTreeNode(StringBuilder buf, ParseTree ctx, int level) {
-	    CharUtil.makeStringOfChars(buf, ' ', level * 3);
+	    CharUtil.makeStringOfChars(buf, ' ', level * INDENT_SIZE);
 
 	    buf.append(objName(ctx))
 	       .append(": ")
 	       .append(getSimpleTreeText(ctx))
-	       .append(Environment.lineSeparator());
+	       .append(LINE_SEP);
 
 	    for (int i = 0; i < ctx.getChildCount(); i++) {
 		printTreeNode(buf, ctx.getChild(i), level + 1);
@@ -563,11 +581,8 @@ public final class CalcUtil
 			    break;
 			case "}":
 			    replace = !localOptions.spaceBraces || (prevChar == '\r' || prevChar == '\n');
-			    // reduce indent already added by removing 3 spaces prior (if present)
-			    int len = buf.length() - 1;
-			    if (buf.charAt(len) == ' ' && buf.charAt(len - 1) == ' ' && buf.charAt(len - 2) == ' ') {
-				buf.setLength(buf.length() - 3);
-			    }
+			    // reduce indent already added by removing INDENT_SIZE spaces prior (if present)
+			    CharUtil.removeStringOfChars(buf, ' ', INDENT_SIZE);
 			    localOptions.level--;
 			    break;
 			case ":":
@@ -603,7 +618,7 @@ public final class CalcUtil
 		    }
 
 		    if ((firstChar == '\n' || firstChar == '\r') && localOptions.level > 0) {
-			CharUtil.makeStringOfChars(buf, ' ', localOptions.level * 3);
+			CharUtil.makeStringOfChars(buf, ' ', localOptions.level * INDENT_SIZE);
 			space = false;
 		    }
 
@@ -741,7 +756,13 @@ public final class CalcUtil
 		throw new CalcExprException(ctx, "%calc#valueNotNull", getTreeText(ctx));
 	}
 
-	private static String typeName(final Object value) {
+	/**
+	 * Generate a type name for the object, useful for user error messages.
+	 *
+	 * @param value One of our calculation result objects.
+	 * @return      Type name for the object, compatible with user documentation.
+	 */
+	public static String typeName(final Object value) {
 	    String name = value.getClass().getSimpleName();
 
 	    if (value instanceof ObjectScope)
@@ -854,7 +875,7 @@ public final class CalcUtil
 	    nullCheck(value, ctx);
 
 	    try {
-		if (value instanceof BigDecimal || value instanceof BigInteger || value instanceof String)
+		if (value instanceof BigDecimal || value instanceof BigInteger)
 		    return fixup(value);
 		else if (value instanceof BigFraction)
 		    return fixup(((BigFraction) value).toDecimal(mc));
@@ -874,13 +895,18 @@ public final class CalcUtil
 		    return fixup(new BigDecimal(((Number) value).doubleValue()));
 		else if (value instanceof Number)
 		    return fixup(BigDecimal.valueOf(((Number) value).longValue()));
+		else {
+		    try {
+			return fixup(value.toString());
+		    }
+		    catch (NumberFormatException nfe) {
+			throw new CalcExprException(ctx, "%calc#noConvertDecimal", value, typeName(value));
+		    }
+		}
 	    }
 	    catch (ArithmeticException ae) {
 		throw new CalcExprException(ae, ctx);
 	    }
-
-	    // Here we are not able to make sense of the object, so we have an error
-	    throw new CalcExprException(ctx, "%calc#noConvertDecimal", typeName(value));
 	}
 
 	/**
@@ -930,7 +956,7 @@ public final class CalcUtil
 		return new BigFraction(((Number) value).longValue());
 
 	    // Here we are not able to make sense of the object, so we have an error
-	    throw new CalcExprException(ctx, "%calc#noConvertFraction", typeName(value));
+	    throw new CalcExprException(ctx, "%calc#noConvertFraction", value, typeName(value));
 	}
 
 	/**
@@ -1855,6 +1881,13 @@ public final class CalcUtil
 
 		return compareStrings(s1, s2, ignoreCase, naturalOrder);
 	    }
+	    else if (e1 instanceof BigDecimal && (e2 instanceof BigFraction || e2 instanceof ContinuedFraction) ||
+		     e2 instanceof BigDecimal && (e1 instanceof BigFraction || e1 instanceof ContinuedFraction)) {
+		BigDecimal d1 = toDecimalValue(visitor, e1, mc, ctx1);
+		BigDecimal d2 = toDecimalValue(visitor, e2, mc, ctx2);
+
+		return d1.compareTo(d2);
+	    }
 	    else if (e1 instanceof BigFraction || e2 instanceof BigFraction) {
 		BigFraction f1 = toFractionValue(visitor, e1, ctx1);
 		BigFraction f2 = toFractionValue(visitor, e2, ctx2);
@@ -2409,6 +2442,16 @@ public final class CalcUtil
 		    }
 		    else if (value instanceof ComplexNumber) {
 			result = ((ComplexNumber) value).sqrt(settings.mcDivide);
+		    }
+		    else if (settings.rationalMode && value instanceof BigFraction) {
+			BigFraction f = (BigFraction) value;
+			if (f.signum() < 0) {
+			    BigFraction positiveResult = f.abs().sqrt(settings.mcDivide);
+			    result = ComplexNumber.rational(BigFraction.ZERO, positiveResult);
+			}
+			else {
+			    result = f.sqrt(settings.mcDivide);
+			}
 		    }
 		    else {
 			try {

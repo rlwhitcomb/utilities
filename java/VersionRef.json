@@ -3,6 +3,14 @@
 /*======================*/
 
 [
+    { version: '3.4.2', date: d'2026-12-30',
+      issues: [ 841 ],
+      comment: 'Implementation of fractional square roots.'
+    },
+    { version: '3.4.0', date: d'2026-12-30',
+      issues: [ 145 ],
+      comment: 'Add "readCSV" implementation.'
+    },
     { version: '3.3.44', date: d'2026-12-25',
       issues: [ 860 ],
       comment: '[BREAKING] Rename "cast" to "castTo".'

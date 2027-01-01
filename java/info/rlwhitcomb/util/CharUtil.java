@@ -364,6 +364,8 @@
  *	    #792: New "unwrapText" method for dealing with line continuations.
  *	12-Feb-2026 (rlwhitcomb)
  *	    Add some actual "throws" declarations as needed (and already documented).
+ *	04-Nov-2026 (rlwhitcomb)
+ *	    New "removeStringOfChars" method
  */
 package info.rlwhitcomb.util;
 
@@ -2782,6 +2784,34 @@ public final class CharUtil
 		Arrays.fill(chars, ch);
 		buf.append(chars);
 	    }
+	    return buf;
+	}
+
+
+	/**
+	 * Remove a string of a given length of characters (if present) from the end of the buffer.
+	 *
+	 * @param	buf	Character buffer to work on.
+	 * @param	ch	The fill character to be removing.
+	 * @param	width	How many of the character should be present in order to remove them.
+	 * @return		The input buffer with the characters potentially removed.
+	 */
+	public static StringBuilder removeStringOfChars(final StringBuilder buf, final char ch, final int width) {
+	    int len = buf.length();
+	    boolean found = true;
+
+	    // Check for a run of "width" of the given character at the end of the buffer
+	    for (int i = 1; i <= width; i++) {
+		if (buf.charAt(len - i) != ch) {
+		    found = false;
+		    break;
+		}
+	    }
+	    // And so if we found them, remove them now
+	    if (found) {
+		buf.setLength(len - width);
+	    }
+
 	    return buf;
 	}
 

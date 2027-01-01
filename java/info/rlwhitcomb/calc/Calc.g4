@@ -615,6 +615,8 @@
  *	    Allow line endings after opening and before closing parentheses.
  *	25-Dec-2026 (rlwhitcomb)
  *	    #860: Rename "cast" to "castTo".
+ *	26-Dec-2026 (rlwhitcomb)
+ *	    #145: Add "readCSV" and "writeCSV" predefined functions.
  */
 
 grammar Calc;
@@ -844,6 +846,8 @@ builtinFunction
    | K_WRITE writeExprs                  # writeExpr
    | K_READPROPERTIES readExprs          # readPropExpr
    | K_WRITEPROPERTIES writeExprs        # writePropExpr
+   | K_READCSV readCSVExprs              # readCSVExpr
+   | K_WRITECSV writeCSVExprs            # writeCSVExpr
    | K_DELETE exprN                      # deleteExpr
    | K_RENAME expr2                      # renameExpr
    | K_MATCHES ( expr3 | expr2 )         # matchesExpr
@@ -938,6 +942,16 @@ readExprs
 writeExprs
    : LPAREN expr COMMA expr ( COLON expr ) ? RPAREN
    |        expr COMMA expr ( COLON expr ) ?
+   ;
+
+readCSVExprs
+   : LPAREN expr ( COLON expr ( COMMA expr ) ? ) ? RPAREN
+   |        expr ( COLON expr ( COMMA expr ) ? ) ?
+   ;
+
+writeCSVExprs
+   : LPAREN expr COMMA expr ( COLON expr ( COMMA expr ) ? ) ? RPAREN
+   |        expr COMMA expr ( COLON expr ( COMMA expr ) ? ) ?
    ;
 
 slice1
@@ -1511,6 +1525,10 @@ K_READPROPERTIES
 
 K_WRITEPROPERTIES
            : 'writeproperties' | 'WRITEPROPERTIES' | 'WriteProperties' | 'writeProperties' ;
+
+K_READCSV  : 'readcsv' | 'READCSV' | 'ReadCsv' | 'ReadCSV' | 'readCsv' | 'readCSV' ;
+
+K_WRITECSV : 'writecsv' | 'WRITECSV' | 'WriteCsv' | 'WriteCSV' | 'writeCsv' | 'writeCSV' ;
 
 K_DELETE   : 'delete' | 'DELETE' | 'Delete' ;
 

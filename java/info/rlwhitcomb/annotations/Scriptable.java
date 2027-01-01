@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright (c) 2012-2013,2020,2022 Roger L. Whitcomb.
+ * Copyright (c) 2012-2013,2020,2022,2026 Roger L. Whitcomb.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -21,17 +21,13 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  *
- *  History:
- *	30-Aug-2012 (rlwhitcomb)
- *	    Created.
- *	01-Oct-2013 (rlwhitcomb)
- *	    Not that we use it, but change default to "true".
- *	10-Mar-2020 (rlwhitcomb)
- *	    Prepare for GitHub.
- *	09-Jul-2022 (rlwhitcomb)
- *	    #393: Cleanup imports.
- *	29-Aug-2022 (rlwhitcomb)
- *	    #453: Add "order" attribute.
+ * History:
+ *  30-Aug-12 rlw ----	Created.
+ *  01-Oct-13 rlw ----	Not that we use it, but change default to "true".
+ *  10-Mar-20 rlw ----	Prepare for GitHub.
+ *  09-Jul-22 rlw #393	Cleanup imports.
+ *  29-Aug-22 rlw #453	Add "order" attribute.
+ *  25-Dec-26 rlw #145	Add Access attribute, default MUTABLE.
  */
 package info.rlwhitcomb.annotations;
 
@@ -48,4 +44,5 @@ public @interface Scriptable
 {
     boolean value() default true;
     int order() default -1;
+    Access access() default Access.MUTABLE;
 }
