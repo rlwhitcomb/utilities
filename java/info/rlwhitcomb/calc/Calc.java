@@ -380,6 +380,8 @@
  *	    #852: Search startup directory as last resort for library files.
  *	02-Dec-2026 (rlwhitcomb)
  *	    #853: Fix case where output and error files are redirected to same file; add "-both" option.
+ *	30-Dec-2026 (QIYOUNG-CM)
+ *	    #312: Escape control characters in lexer error messages.
  */
 package info.rlwhitcomb.calc;
 
@@ -1525,6 +1527,13 @@ public class Calc
 	{
 		public CalcBailLexer(CharStream input) {
 		    super(input);
+		}
+
+		@Override
+		public String getErrorDisplay(int c) {
+		    if (Character.isISOControl(c))
+			return CharUtil.quoteControl(Character.toString((char) c));
+		    return super.getErrorDisplay(c);
 		}
 
 		@Override

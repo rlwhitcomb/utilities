@@ -1,0 +1,7 @@
+# #312: Feed the lexer real control characters without embedding them in this file.
+<eval('\u001b[A\u001b[C')
+>>Error: Syntax error at position 0: token recognition error at: “\u001b” at line 1.
+<eval('1+\u007f')
+>>Error: Syntax error at position 2: token recognition error at: “\u007f” at line 1.
+<display 6 * 7
+>42
