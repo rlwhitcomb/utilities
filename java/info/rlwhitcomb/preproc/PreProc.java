@@ -1,7 +1,7 @@
 /**
  * The MIT License (MIT)
  *
- * Copyright (c) 2010-2011,2014-2016,2019-2023,2025-2026 Roger L. Whitcomb.
+ * Copyright (c) 2010-2011,2014-2016,2019-2023,2025-2027 Roger L. Whitcomb.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -393,7 +393,7 @@ public class PreProc
 	private static final Pattern IDENT = Pattern.compile("^([_A-Za-z][\\w\\.]*)");
 
 	/** The current copyright year. */
-	private static final String COPYRIGHT_YEAR = "2010-2011,2014-2016,2019-2023,2025-2026";
+	private static final String COPYRIGHT_YEAR = "2010-2011,2014-2016,2019-2023,2025-2027";
 
 
 	/**********************************************************/
