@@ -3,6 +3,11 @@
 /*======================*/
 
 [
+    { version: '3.4.5', date: d'2027-01-01',
+      issues: [ 312, 864 ],
+      comment: '''Fix infinite loop in bad interpolated strings;
+\t improve error messages having control characters.'''
+    },
     { version: '3.4.2', date: d'2026-12-30',
       issues: [ 841 ],
       comment: 'Implementation of fractional square roots.'
