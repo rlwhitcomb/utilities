@@ -1289,9 +1289,13 @@ public final class CharUtil
 			// within... (they will be parsed once this embedded
 			// expression is itself executed)
 			int e = CharUtil.findMatching(input, i + 1);
-			buf.append(input, i, e + 1);
-			i = e;
-			continue;
+			if (e >= 0) {
+			    buf.append(input, i, e + 1);
+			    i = e;
+			    continue;
+			}
+			// Unmatched "${": copy the '$' as a literal so the caller can report it
+			// instead of looping forever with i reset to -1.
 		    }
 		}
 		// If nothing else special should happen, just copy input char to the output
