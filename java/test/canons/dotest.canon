@@ -1,0 +1,7 @@
+>Defining variable “flag” = false
+>Defining variable “count” = 0
+>Defining variable “name” = "John"
+>true 1 Doe
+>false 0 John
+>false 0 Suzie
+>false 0 John

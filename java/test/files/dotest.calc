@@ -1,0 +1,10 @@
+var flag = false, count = 0, name = "John"
+
+do (flag = true, count = 1, name = "Doe") { display flag, count, name }
+
+display flag, count, name
+
+do (name = "Suzie") { display flag, count, name }
+
+display flag, count, name
+
