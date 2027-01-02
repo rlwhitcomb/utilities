@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright (c) 2020-2026 Roger L. Whitcomb.
+ * Copyright (c) 2020-2027 Roger L. Whitcomb.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -617,6 +617,8 @@
  *	    #860: Rename "cast" to "castTo".
  *	26-Dec-2026 (rlwhitcomb)
  *	    #145: Add "readCSV" and "writeCSV" predefined functions.
+ *	01-Jan-2027 (rlwhitcomb)
+ *	    #865: Syntax for new "do" statement.
  */
 
 grammar Calc;
@@ -642,6 +644,7 @@ stmtOrExpr
    | leaveStmt
    | nextStmt
    | withStmt
+   | doStmt
    | timeThisStmt
    | printStmt
    | loggingStmt
@@ -711,6 +714,10 @@ nextStmt
 
 withStmt
    : K_WITH expr EOL* COMMA EOL* expr ( EOL* COMMA EOL* expr ) ? bracketBlock ( K_ELSE bracketBlock ) ?
+   ;
+
+doStmt
+   : K_DO LPAREN EOL* var ASSIGN expr ( EOL* COMMA EOL* var ASSIGN expr ) * RPAREN bracketBlock
    ;
 
 timeThisStmt
@@ -1596,6 +1603,8 @@ K_LEAVE    : 'leave' | 'LEAVE' | 'Leave' ;
 K_NEXT     : 'next' | 'NEXT' | 'Next' ;
 
 K_WITH     : 'with' | 'WITH' | 'With' ;
+
+K_DO       : 'do' | 'DO' | 'Do' ;
 
 K_TIMETHIS : 'timethis' | 'TIMETHIS' | 'TimeThis' | 'Timethis' | 'timeThis' ;
 

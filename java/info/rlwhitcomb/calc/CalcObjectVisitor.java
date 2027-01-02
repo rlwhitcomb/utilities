@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright (c) 2020-2026 Roger L. Whitcomb.
+ * Copyright (c) 2020-2027 Roger L. Whitcomb.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -978,6 +978,8 @@
  *	    #145: Add "readCSV" and "writeCSV" methods (latter is not implemented yet).
  *	30-Dec-2026
  *	    #648: Only evaluate the first argument of "max", "min", "sumof", and "productof" once.
+ *	01-Jan-2027 (rlwhitcomb)
+ *	    #865: Implement new "do" statement.
  */
 package info.rlwhitcomb.calc;
 
@@ -1004,6 +1006,7 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.io.File;
 import java.io.IOException;
@@ -4341,6 +4344,44 @@ public class CalcObjectVisitor extends CalcBaseVisitor<Object>
 	    }
 
 	    return result;
+	}
+
+	@Override
+	public Object visitDoStmt(CalcParser.DoStmtContext ctx) {
+	    List<CalcParser.VarContext>  vars  = ctx.var();
+	    List<CalcParser.ExprContext> exprs = ctx.expr();
+	    Deque<Pair<LValueContext, Object>> stack = new ArrayDeque<>();
+
+	    Object returnValue = null;
+
+	    try {
+		// Push old and set new values
+		for (int i = 0; i < vars.size(); i++) {
+		    CalcParser.VarContext  var  = vars.get(i);
+		    CalcParser.ExprContext expr = exprs.get(i);
+
+		    LValueContext lValue = makeLValue(var);
+		    Object value = evaluate(var, lValue.getContextObject(this));
+
+		    Object newValue = evaluateToValue(expr);
+		    lValue.putContextObject(this, newValue);
+		    stack.push(Pair.of(lValue, value));
+		}
+
+		returnValue = evaluate(ctx.bracketBlock());
+	    }
+	    finally {
+		// Pop and reset original values
+		final int stackSize = stack.size();
+		for (int i = 0; i < stackSize; i++) {
+		    Pair<LValueContext, Object> oldPair = stack.pop();
+		    LValueContext lValue = oldPair.getLeft();
+		    Object oldValue      = oldPair.getRight();
+		    lValue.putContextObject(this, oldValue);
+		}
+	    }
+
+	    return returnValue;
 	}
 
 	private Object executeTimeBlock(CalcParser.TimeThisStmtContext ctx) {

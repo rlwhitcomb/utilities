@@ -1743,7 +1743,7 @@
 {{ ^windows }}>FindFiles ('.', 'latest*', 'fx') -> [ "latest_push", "latest_test" ]
 {{  windows }}>FindFiles ('.', 'latest*', 'fx') -> [ "latest_push.bat", "latest_test.bat" ]
 >findFiles ('.', '*.java') -> [ "CheckCopyrights.java", "FormatValues.java" ]
->findfiles ('test', 'd*', 'fr*~') -> [ "Declaration.txt", "dacted.canon", "defunkt.json", "demo", "dupjson.calc", "dynarray.canon", "dynarraytest" ]
+>findfiles ('test', 'd*', 'fr*~') -> [ "Declaration.txt", "dacted.canon", "defunkt.json", "demo", "dotest.calc", "dotest.canon", "dupjson.calc", "dynarray.canon", "dynarraytest" ]
 >findFiles ('images', 'backspace_32.png;*.gif') -> [ "backspace_32.png", "calculator_32.gif" ]
 >delete 'alpha.beta', 'delta.gamma', 'alpha.omega' -> false
 >fileinfo ('build.xml').name -> "build.xml"
@@ -1808,6 +1808,12 @@
 >day   = 1
 >year  = 2025
 >parse("12/1/2025") -> [ "12", "1", "2025" ]
+>Defining variable “do_flag” = false
+>Defining variable “do_count” = 0
+>true 1
+>false 0
+>2
+>0
 >
 >End of expression tests (suite 1).
 >Tests of nested object / array variables.

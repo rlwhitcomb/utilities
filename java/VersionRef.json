@@ -3,6 +3,10 @@
 /*======================*/
 
 [
+    { version: '3.4.8', date: d'2027-01-01',
+      issues: [ 865 ],
+      comment: 'Implement "do" statement.'
+    },
     { version: '3.4.6', date: d'2027-01-01',
       issues: [ 648 ],
       comment: 'Only evaluate first argument once on max/min/sumof/productof.'

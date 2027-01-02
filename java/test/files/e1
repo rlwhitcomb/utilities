@@ -1630,6 +1630,16 @@ parse('junk')
 parse('9-11-2001')
 parse("12/1/2025")
 
+#
+# "DO" statement
+#
+var do_flag = false, do_count = 0
+do (do_flag = true, do_count = 1) { display do_flag, do_count }
+display do_flag, do_count
+
+do (do_count = 2) { display do_count }
+display do_count
+
 print
 print "End of expression tests (suite 1)."
 
